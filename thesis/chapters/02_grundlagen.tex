@@ -1,0 +1,121 @@
+\section{Grundlagen}
+\label{sec:grundlagen}
+
+Dieses Kapitel stellt die Grundlagen bereit, die für das Verständnis der folgenden
+Kapitel erforderlich sind: das DiSH-O-Klin-System als Untersuchungsgegenstand, die für
+die Datenerfassung wesentlichen Eigenschaften von Bluetooth Low Energy sowie die
+Grundidee der unüberwachten Anomalieerkennung. Die sicherheitsrelevanten Eigenschaften
+von BLE und die konkrete Auswahl der Erkennungsverfahren werden bewusst erst dort
+behandelt, wo sie benötigt werden (Kapitel~\ref{sec:bedrohungsmodell} bzw.
+Abschnitt~\ref{sec:methodik-loesungsraum}).
+
+\subsection{Das DiSH-O-Klin-System: Aufbau und Funktionsweise}
+\label{sec:grundlagen-system}
+
+Das Projekt DiSH-O-Klin verfolgt das Ziel, die Händehygiene des Krankenhauspersonals
+durch ein Belohnungssystem zu fördern. Grundlage jeder Belohnung ist die verlässliche
+Zählung einzelner Desinfektionsvorgänge. Damit diese Zählung automatisch und im
+Stationsalltag unaufdringlich erfolgen kann, werden die Vorgänge drahtlos über Bluetooth
+Low Energy (BLE) erfasst.
+
+Das System besteht aus drei Komponenten. Die Desinfektionsmittel-Spender sind an den
+relevanten Stellen der Station angebracht und registrieren die Entnahme von
+Desinfektionsmittel. Jedes Mitglied des Personals trägt ein personalisiertes Badge, ein
+elektronisches Namensschild, das die ihm zugeordneten Desinfektionsvorgänge sammelt. Eine
+Cloud-Komponente führt die gesammelten Daten zusammen, auf deren Grundlage das
+Belohnungssystem arbeitet.
+
+Ein Desinfektionsvorgang durchläuft dabei den folgenden Ablauf: Entnimmt eine Person
+Desinfektionsmittel, übermittelt der Spender über BLE einen Buchungssatz, der den Vorgang
+dokumentiert, an das Badge in Reichweite. Das Badge speichert diesen Buchungssatz
+zusammen mit einem Zeitstempel. Die auf den Badges gesammelten Buchungssätze werden
+anschließend an die Cloud übertragen und dort weiterverarbeitet.
+
+Für die spätere Auswertung ist entscheidend, welche Informationen ein einzelner
+Buchungssatz trägt. Je Vorgang stehen im Wesentlichen ein Zeitstempel und die Kennung des
+auslösenden Spenders zur Verfügung. Diese Topologie aus Spender, Badge und Cloud (Abbildung~\ref{fig:system-topologie}) bildet
+den Bezugspunkt sowohl für den in Kapitel~\ref{sec:bedrohungsmodell} beschriebenen Angriff
+als auch für den in Kapitel~\ref{sec:datengrundlage} entwickelten Detektor.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      >={Stealth[round]},
+      box/.style={draw, rounded corners, minimum width=2.6cm, minimum height=1.2cm, align=center},
+      lbl/.style={font=\footnotesize, align=center}]
+    \node[box] (spender) {Spender\\\footnotesize(Central)};
+    \node[box, right=3cm of spender] (badge) {Badge\\\footnotesize(Peripheral)};
+    \node[box, right=3cm of badge] (cloud) {Cloud};
+    \draw[->] (spender) -- node[lbl, above]{BLE-Buchungs-\\satz} (badge);
+    \draw[->] (badge) -- node[lbl, above]{Synchroni-\\sation} (cloud);
+    \node[lbl, below=0.7cm of spender] (person) {Hände-\\desinfektion};
+    \draw[->] (person) -- (spender);
+  \end{tikzpicture}
+  \caption{Die drei Komponenten des DiSH-O-Klin-Systems und der Weg eines Ereignisses: vom
+    Spender über das Badge in die Cloud.}
+  \label{fig:system-topologie}
+\end{figure}
+
+\subsection{Bluetooth Low Energy (deskriptiv)}
+\label{sec:grundlagen-ble}
+
+Bluetooth Low Energy ist ein auf geringen Energieverbrauch ausgelegter Funkstandard für
+die drahtlose Kommunikation über kurze Distanzen. Die Kommunikation verläuft in zwei
+Phasen. In der Advertising-Phase sendet ein Gerät in regelmäßigen Abständen kurze
+Rundsende-Pakete, die sogenannten Advertisements, die jedes Gerät in Funkreichweite
+empfangen kann. Auf dieser Grundlage kann anschließend eine Punkt-zu-Punkt-Verbindung
+aufgebaut werden, über die gezielt Daten ausgetauscht werden~\cite{bluetooth2023core}.
+
+BLE unterscheidet dabei zwei Rollen. Ein Peripheral sendet Advertisements und stellt
+seine Daten bereit; ein Central empfängt diese, baut die Verbindung auf und greift auf
+die Daten zu. Im DiSH-O-Klin-System tritt das Badge als Peripheral auf, während der
+Spender die Rolle des Central einnimmt und den Buchungssatz an das Badge überträgt.
+
+Der Datenaustausch innerhalb einer Verbindung ist über das Generic Attribute Profile
+(GATT) strukturiert. Ein Peripheral stellt seine Daten als Hierarchie aus Diensten
+(Services) und Charakteristiken (Characteristics) bereit; ein Central kann einzelne
+Charakteristiken lesen oder beschreiben. Ein Desinfektionsvorgang wird im
+DiSH-O-Klin-System dadurch protokolliert, dass der Spender einen entsprechenden
+Buchungssatz in eine Charakteristik des Badges schreibt.
+
+Jedes empfangene BLE-Paket trägt zusätzlich einen Wert für die Empfangsfeldstärke
+(Received Signal Strength Indicator, RSSI), der ein grobes Maß für die räumliche Nähe von
+Sender und Empfänger darstellt. Da Advertisements von jedem Gerät in Reichweite empfangen
+werden können, ist der zwischen Spender und Badge ausgetauschte Funkverkehr grundsätzlich
+auch für einen passiven Mitschnitt durch einen Sniffer beobachtbar. Für die Auswertung
+folgt daraus: Je Ereignis stehen ein Zeitstempel, die Badge-Kennung und der bei der
+Funkübertragung gemessene RSSI-Wert zur Verfügung (Kapitel~\ref{sec:datengrundlage}). Die sicherheitsrelevanten Eigenschaften von BLE werden
+erst im Bedrohungsmodell (Abschnitt~\ref{sec:bedrohung-ble-security}) betrachtet, da sie
+erst mit dem Angriff in den Geltungsbereich treten. Dazu zählt insbesondere die Frage, ob
+und wie der Schreibzugriff abgesichert ist.
+
+\subsection{Betrugs- und Anomalieerkennung}
+\label{sec:grundlagen-anomalie}
+
+Die Erkennung von Betrug steht im vorliegenden Fall vor einer besonderen Schwierigkeit:
+Ein einzelnes Desinfektionsereignis lässt sich nicht auf seine Echtheit prüfen, da ein
+gefälschtes Ereignis dieselbe Form wie ein echtes besitzt. Auffällig wird Betrug erst im
+Muster vieler Ereignisse über die Zeit. Die Erkennung muss daher verhaltensbasiert
+erfolgen, das heißt das typische zeitliche Verhalten eines Badges beschreiben und
+Abweichungen davon aufspüren.
+
+Verfahren des maschinellen Lernens lassen sich grob in überwachte und unüberwachte
+Ansätze einteilen. Überwachte Verfahren lernen aus Beispielen, die als \enquote{normal}
+oder \enquote{betrügerisch} gekennzeichnet, also gelabelt, sind. Solche Kennzeichnungen
+liegen hier jedoch nicht vor: Das System speichert je Ereignis lediglich Zeitstempel und
+Kennung, und es existieren keine bestätigten Betrugsfälle, aus denen sich Beispiele
+gewinnen ließen. Überwachte Verfahren sind damit nicht anwendbar.
+
+An ihre Stelle tritt die unüberwachte Anomalieerkennung. Sie benötigt keine
+gekennzeichneten Betrugsfälle, sondern lernt allein aus überwiegend normalen Daten ein
+Modell des typischen Verhaltens. Jedem Datenpunkt, hier dem Verhalten eines Badges an
+einem Tag, wird anschließend ein Anomalie-Score zugewiesen, der angibt, wie stark er von
+der gelernten Normalität abweicht. Datenpunkte, die sich nur schwer in den gelernten
+Normalbereich einordnen lassen, gelten als auffällig und damit als
+betrugsverdächtig~\cite{chandola2009anomaly}.
+
+Dieser Ansatz passt zur Ausgangslage, in der nur Normalverhalten in ausreichender Menge
+vorliegt. Welche konkreten Verfahren der Anomalieerkennung dafür in Frage kommen und
+warum die Wahl auf den Isolation Forest fällt, wird in
+Abschnitt~\ref{sec:methodik-loesungsraum} behandelt; die Einordnung in bestehende
+Arbeiten zur Betrugserkennung erfolgt in Kapitel~\ref{sec:verwandte-arbeiten}.

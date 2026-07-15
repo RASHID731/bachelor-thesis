@@ -1,0 +1,236 @@
+\section{Evaluation}
+\label{sec:evaluation}
+
+Dieses Kapitel bewertet, wie gut der Detektor das Angriffsverhalten vom Normalverhalten
+trennt. Nach der Beschreibung des Versuchsaufbaus (Abschnitt~\ref{sec:eval-aufbau}) und der
+verwendeten Kennzahlen (Abschnitt~\ref{sec:eval-kpi}) werden die Erkennungsleistung des
+Modells (Abschnitt~\ref{sec:eval-leistung}), seine Abhängigkeit vom Kontaminationsparameter
+(Abschnitt~\ref{sec:eval-contamination}) und der Beitrag des vierten Merkmals
+(Abschnitt~\ref{sec:eval-ablation}) untersucht. Ein Vergleich mit alternativen Verfahren
+(Abschnitt~\ref{sec:eval-baseline}) untermauert die Verfahrenswahl.
+Abschnitt~\ref{sec:eval-robustheit} betrachtet die Robustheit gegenüber einem informierten
+Angreifer,
+Abschnitt~\ref{sec:eval-grenzen} die Grenzen der Aussagekraft.
+
+\subsection{Evaluationsaufbau und Versuchsdesign}
+\label{sec:eval-aufbau}
+
+Der Bewertung liegen die in Kapitel~\ref{sec:datengrundlage} beschriebenen synthetischen
+Daten zugrunde. Sie umfassen 20~normale und zwei betrügerische Badges. Die Daten sind
+zeitlich getrennt: Das Modell wird auf einem 30-tägigen Trainingszeitraum angepasst, der
+ausschließlich Normalverhalten enthält (460~Badge-Tage). Ausgewertet wird es auf einem davon
+getrennten, 14-tägigen Testzeitraum (235~Badge-Tage). Von den Testfällen sind 28
+betrügerisch, was einem Anteil von 11,9~\% entspricht. Dieser Anteil ist eine Eigenschaft
+des Testaufbaus und nicht mit der im Klinikkontext erwarteten, sehr viel geringeren
+Betrugsrate zu verwechseln (Abschnitt~\ref{sec:methodik-isoforest}). Alle Ergebnisse sind
+über einen festen Zufalls-Startwert reproduzierbar.
+
+\subsection{Bewertungsmaße (KPIs)}
+\label{sec:eval-kpi}
+
+Die betrügerische Klasse ist die positive Klasse. Ein Modell kann einen betrügerischen
+Badge-Tag korrekt als solchen erkennen (True Positive, TP) oder übersehen (False Negative,
+FN); ein normaler Badge-Tag kann korrekt (True Negative, TN) oder fälschlich als
+betrügerisch (False Positive, FP) eingestuft werden. Aus diesen Größen ergeben sich die
+üblichen Kennzahlen: die \emph{Precision} als Anteil tatsächlicher Betrugsfälle unter den
+als Betrug gemeldeten, der \emph{Recall} als Anteil erkannter Betrugsfälle unter allen
+tatsächlichen, das \emph{F1-Maß} als deren harmonisches Mittel sowie die \emph{Accuracy} als
+Anteil insgesamt korrekter Entscheidungen.
+
+Im vorliegenden Anwendungsfall sind die Fehlerarten unterschiedlich zu gewichten. Ein
+übersehener Betrug (FN) belohnt den Täter und untergräbt das System; ein Fehlalarm (FP)
+belastet dagegen eine ehrliche Pflegekraft mit einem unbegründeten Verdacht und löst eine
+manuelle Prüfung aus (Abschnitt~\ref{sec:disk-governance}). Da ein unentdeckter Betrug als
+der schwerwiegendere Fehler gilt, wird hohem Recall der Vorrang vor hoher Precision gegeben;
+wegen der Belastung Unschuldiger dürfen die Fehlalarme dabei jedoch nicht beliebig ansteigen.
+
+\subsection{Erkennungsleistung des Vier-Merkmal-Modells}
+\label{sec:eval-leistung}
+
+Mit allen vier Merkmalen und dem gewählten Kontaminationswert von 0,03 erreicht das Modell
+auf dem Testdatensatz eine Precision von 0,875, einen Recall von 1,000, ein F1-Maß von 0,933
+und eine Accuracy von 0,983. Die Konfusionsmatrix zeigt, dass alle 28 betrügerischen
+Badge-Tage erkannt werden (kein False Negative) und lediglich vier der 207 normalen
+Badge-Tage fälschlich als betrügerisch eingestuft werden (TN~203, FP~4, FN~0, TP~28). Der
+vollständige Recall ist im Anwendungskontext wichtig, die vier Fehlalarme sind der Preis
+dafür. Die Verteilung der Anomalie-Scores (Abbildung~\ref{fig:score-dist}) trennt beide Klassen
+deutlich oberhalb des Schwellenwerts, und im Merkmalsraum
+(Abbildung~\ref{fig:merkmalsraum}) heben sich die betrügerischen Badge-Tage klar von der
+normalen Punktwolke ab.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\linewidth]{score_distribution.png}
+  \caption{Verteilung der Anomalie-Scores auf dem Testdatensatz; betrügerische und normale
+    Badge-Tage trennen sich am Schwellenwert.}
+  \label{fig:score-dist}
+\end{figure}
+
+\subsection{Sensitivität gegenüber dem Kontaminationsparameter}
+\label{sec:eval-contamination}
+
+Der Kontaminationsparameter steuert den Schwellenwert und damit den Kompromiss zwischen
+Recall und Precision. Tabelle~\ref{tab:eval-sweep} und Abbildung~\ref{fig:sweep} zeigen
+seinen Einfluss über einen Bereich von 0,005 bis 0,10. Bei sehr kleinen Werten (0,005 und 0,01) wird kein einziger Betrugsfall
+erkannt; ab 0,03 werden alle Betrugsfälle gefunden (Recall~1,000), während die Zahl der
+Fehlalarme mit steigendem Wert kontinuierlich zunimmt. Das F1-Maß ist bei 0,03 maximal;
+dieser Wert bildet den besten Kompromiss und wurde deshalb gewählt. Er liegt zugleich
+innerhalb der für den Klinikkontext plausiblen Größenordnung von 0,01 bis 0,05.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Kennzahlen des Vier-Merkmal-Modells in Abhängigkeit vom Kontaminationsparameter.
+    Der gewählte Wert 0,03 ist hervorgehoben.}
+  \label{tab:eval-sweep}
+  \begin{tabular}{rrrrrr}
+    \toprule
+    \texttt{contamination} & Precision & Recall & F1 & FP & FN \\
+    \midrule
+    0,005 & 0,000 & 0,000 & 0,000 &  0 & 28 \\
+    0,010 & 0,000 & 0,000 & 0,000 &  0 & 28 \\
+    0,020 & 0,920 & 0,821 & 0,868 &  2 &  5 \\
+    \textbf{0,030} & \textbf{0,875} & \textbf{1,000} & \textbf{0,933} & \textbf{4} & \textbf{0} \\
+    0,040 & 0,824 & 1,000 & 0,903 &  6 &  0 \\
+    0,050 & 0,778 & 1,000 & 0,875 &  8 &  0 \\
+    0,070 & 0,622 & 1,000 & 0,767 & 17 &  0 \\
+    0,100 & 0,528 & 1,000 & 0,691 & 25 &  0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\linewidth]{contamination_sweep.png}
+  \caption{Precision, Recall und F1-Maß des Vier-Merkmal-Modells in Abhängigkeit vom
+    Kontaminationsparameter.}
+  \label{fig:sweep}
+\end{figure}
+
+Diese Wahl offenbart jedoch eine methodische Schwäche, die offen zu benennen ist: Der Wert
+0,03 wurde anhand ebenjener Testdaten bestimmt, auf denen anschließend die Leistung berichtet
+wird. Darin liegt eine Datenkontamination (Data Leakage), die die berichteten Kennzahlen
+optimistisch verzerrt; die Wahl des Parameters müsste eigentlich auf getrennten
+Validierungsdaten erfolgen.
+
+\subsection{Ablation: Drei gegen vier Merkmale}
+\label{sec:eval-ablation}
+
+Um zu beurteilen, welchen Beitrag das fragile Merkmal \texttt{rssi\_std} leistet, wird das
+Modell zusätzlich ohne dieses Merkmal, also allein auf den drei verhaltensbasierten
+Merkmalen, trainiert und bewertet. Die Umsetzung (\texttt{ablation.py}) folgt exakt derselben
+Methodik und reproduziert als Selbstprüfung die oben berichteten Werte des
+Vier-Merkmal-Modells. Tabelle~\ref{tab:eval-ablation} stellt beide Varianten beim
+Kontaminationswert 0,03 gegenüber.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Vergleich von Vier- und Drei-Merkmal-Modell beim Kontaminationswert 0,03.}
+  \label{tab:eval-ablation}
+  \begin{tabular}{lrrrrrr}
+    \toprule
+    Modell & Precision & Recall & F1 & Accuracy & FP & FN \\
+    \midrule
+    Vier Merkmale & 0,875 & 1,000 & 0,933 & 0,983 & 4 & 0 \\
+    Drei Merkmale (ohne \texttt{rssi\_std}) & 0,818 & 0,964 & 0,885 & 0,970 & 6 & 1 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Der Verzicht auf \texttt{rssi\_std} kostet Erkennungsleistung, allerdings in überschaubarem
+Maß: Das F1-Maß sinkt von 0,933 auf 0,885, ein betrügerischer Badge-Tag wird übersehen
+(Recall 0,964 statt 1,000) und es treten zwei zusätzliche Fehlalarme auf. Das
+Drei-Merkmal-Modell bleibt damit gut brauchbar und erreicht bei einem geringfügig höheren
+Kontaminationswert (0,04) wieder den vollen Recall. Dieses Ergebnis ist von praktischer
+Bedeutung: Das Merkmal \texttt{rssi\_std} liefert einen realen, aber begrenzten
+Zusatznutzen; der Detektor ist nicht darauf angewiesen und lässt sich mit den drei
+verhaltensbasierten Merkmalen zu einem nur geringen Preis an Erkennungsgüte betreiben. Eine robustere Ersetzung wird in
+Abschnitt~\ref{sec:disk-merkmale} diskutiert. Abbildung~\ref{fig:ablation} zeigt den Verlauf
+des F1-Maßes beider Varianten über den Kontaminationsbereich.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.8\linewidth]{ablation_3v4.png}
+  \caption{F1-Maß des Vier- und des Drei-Merkmal-Modells in Abhängigkeit vom
+    Kontaminationsparameter.}
+  \label{fig:ablation}
+\end{figure}
+
+\subsection{Vergleich mit weiteren Verfahren}
+\label{sec:eval-baseline}
+
+Um die Wahl des Isolation Forest (Abschnitt~\ref{sec:methodik-isoforest}) empirisch zu
+untermauern, wird er mit den in Abschnitt~\ref{sec:methodik-loesungsraum} genannten
+Alternativen verglichen: einer One-Class SVM, dem Local Outlier Factor (LOF) und einer
+einfachen Schwellenwertregel auf der Ereignisanzahl. Da die abstandsbasierten Verfahren
+(One-Class SVM und LOF) im Gegensatz zum Isolation Forest empfindlich gegenüber der
+Skalierung der Merkmale sind, werden ihre Eingaben zuvor standardisiert.
+Tabelle~\ref{tab:eval-baseline} zeigt die Ergebnisse bei vergleichbarem Betriebspunkt.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Vergleich des Isolation Forest mit alternativen Verfahren (vier Merkmale,
+    vergleichbarer Betriebspunkt).}
+  \label{tab:eval-baseline}
+  \begin{tabular}{lrrrrr}
+    \toprule
+    Verfahren & Precision & Recall & F1 & FP & FN \\
+    \midrule
+    Isolation Forest                       & 0,875 & 1,000 & 0,933 &  4 & 0 \\
+    Local Outlier Factor                   & 0,848 & 1,000 & 0,918 &  5 & 0 \\
+    One-Class SVM                          & 0,700 & 1,000 & 0,824 & 12 & 0 \\
+    Schwellenwert (\texttt{count} $>$ 30)  & 1,000 & 1,000 & 1,000 &  0 & 0 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Unter den unüberwachten Anomalieverfahren schneidet der Isolation Forest am besten ab
+(F1~0,933), vor dem Local Outlier Factor (0,918) und der One-Class SVM (0,824); dies
+bestätigt die getroffene Wahl. Bemerkenswert ist jedoch, dass die triviale Schwellenwertregel
+\texttt{count}~$>$~30 die Testdaten fehlerfrei trennt. Der Grund ist, dass die betrügerischen
+Badge-Tage in den synthetischen Daten durchweg mehr Ereignisse aufweisen (mindestens 54) als
+die normalen (höchstens 25), sodass bereits ein einzelnes Merkmal genügt. Dies ist weniger
+eine Stärke der Schwellenwertregel als ein Hinweis auf die leichte Trennbarkeit der
+synthetischen Betrugsdaten (Abschnitt~\ref{sec:eval-grenzen}). Zudem setzt eine solche Regel
+voraus, dass der passende Schwellenwert bekannt ist -- was gerade die im unüberwachten Fall
+fehlenden gekennzeichneten Betrugsfälle erfordern würde. Hinzu kommt, dass sie gegenüber
+einem Angreifer wirkungslos ist, der die Ereignisanzahl bewusst niedrig hält; der Isolation
+Forest bewertet dagegen alle Merkmale gemeinsam (Abschnitt~\ref{sec:eval-robustheit}).
+
+\subsection{Robustheit gegenüber einem informierten Angreifer}
+\label{sec:eval-robustheit}
+
+Die bisherige Bewertung beruht auf einem festen Angriffsprofil. Ein informierter Angreifer,
+der die verwendeten Merkmale kennt, könnte jedoch versuchen, gezielt unauffällig zu bleiben.
+Die Stärke des Ansatzes liegt darin, dass die Merkmale nicht einzeln, sondern gemeinsam
+umgangen werden müssten. Wer etwa die Anzahl der Ereignisse gering hält, um dem Merkmal
+\texttt{count} zu entgehen, verliert damit den Vorteil vieler zusätzlicher Buchungen; wer die
+Ereignisse dennoch unbeaufsichtigt über den Tag verteilt, fällt durch eine hohe stündliche
+Entropie auf. Zusätzlich begrenzt die in Abschnitt~\ref{sec:poc-lock} beschriebene Sperre den
+Durchsatz des regulären Buchungsweges. Ein Angreifer, der alle Merkmale gleichzeitig
+menschenähnlich hält und dennoch genügend Ereignisse anhäuft, um einen Vorteil zu erzielen,
+steht damit vor einem Zielkonflikt.
+
+Diese Betrachtung ist qualitativ. Getestet wurde nur ein einzelnes, nicht-adaptives
+Angriffsprofil; ein adaptiver, die Erkennung gezielt umgehender Angreifer wurde nicht
+untersucht. Die Robustheit gegen einen solchen Gegner bleibt offen und ist Gegenstand
+künftiger Arbeit (Abschnitt~\ref{sec:fazit-ausblick}).
+
+\subsection{Grenzen der Evaluation}
+\label{sec:eval-grenzen}
+
+Die Aussagekraft der Ergebnisse ist durch mehrere Faktoren begrenzt, die hier zusammengeführt
+werden. Erstens wurde der Kontaminationsparameter auf den Testdaten optimiert (Data Leakage,
+Abschnitt~\ref{sec:eval-contamination}), sodass die Kennzahlen optimistisch ausfallen.
+Zweitens ist von den Daten allein der RSSI empirisch kalibriert; die Verteilungen der übrigen
+Merkmale der Normalklasse sind modelliert (Abschnitt~\ref{sec:daten-capture}). Drittens
+beruhen die Kennzahlen auf einer kleinen Zahl von Betrugsfällen (zwei Badges, 28~Badge-Tage);
+es handelt sich um Punktschätzer, deren zweite Nachkommastelle nicht überinterpretiert werden
+sollte, da bereits eine einzelne Fehlklassifikation die Precision merklich verschiebt.
+Viertens wurde nur ein einzelnes, nicht-adaptives Angriffsprofil geprüft
+(Abschnitt~\ref{sec:eval-robustheit}). Fünftens liegt der im Generator verwendete
+RSSI-Streuwert über dem empirisch gemessenen (Abschnitt~\ref{sec:daten-merkmale-rssi}).
+Schließlich zeigt der Vergleich mit einer einfachen Schwellenwertregel
+(Abschnitt~\ref{sec:eval-baseline}), dass bereits ein einzelnes Merkmal die synthetischen
+Betrugsdaten fehlerfrei trennt; die günstigen Kennzahlen sind daher auch der leichten
+Trennbarkeit der synthetischen Daten geschuldet und an realen, weniger klar trennbaren Daten
+zu überprüfen.

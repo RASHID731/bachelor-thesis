@@ -1,0 +1,101 @@
+\section{Verwandte Arbeiten}
+\label{sec:verwandte-arbeiten}
+
+Dieses Kapitel ordnet die Arbeit in den Stand der Forschung ein. Es betrachtet zunächst
+den Einsatz maschinellen Lernens zur Betrugserkennung, anschließend die anwendungsnächste
+Domäne des Gesundheitswesens sowie Arbeiten zur Manipulation BLE-basierter
+Erfassungssysteme, und grenzt davon abschließend den in dieser Arbeit gewählten Ansatz
+ab.
+
+\subsection{Maschinelles Lernen zur Betrugserkennung}
+\label{sec:vw-ml}
+
+Die maschinelle Auswertung großer Datenmengen hat sich als gängiges Mittel zur
+Betrugserkennung etabliert. Zwei systematische Literaturüberblicke fassen das eingesetzte Methodenspektrum
+zusammen. Ali et al.\ untersuchen in einem nach der
+Kitchenham-Methode durchgeführten Überblick 93 Arbeiten zur Erkennung von Finanzbetrug.
+Sie stellen fest, dass herkömmliche, manuelle Prüfverfahren ungenau, kostspielig und
+zeitaufwendig sind und zunehmend durch Verfahren des maschinellen Lernens abgelöst
+werden. Als besonders verbreitet identifizieren sie Support Vector Machines und künstliche
+neuronale Netze; die am häufigsten behandelte Betrugsart ist der Kreditkartenbetrug
+\cite{ali2022financial}. Mutemi und Bacao kommen in einem nach der PRISMA-Methode
+erstellten Überblick von 101 Veröffentlichungen zur Betrugserkennung im E-Commerce zu
+einem ähnlichen Bild. Sie heben die zunehmende Verwendung künstlicher neuronaler Netze
+hervor \cite{mutemi2024ecommerce}.
+
+Für die vorliegende Arbeit sind zwei wiederkehrende Themen dieser Literatur besonders
+relevant. Erstens ist die Verfügbarkeit realer, gekennzeichneter Betrugsdaten begrenzt;
+Mutemi und Bacao führen die Schwierigkeiten der Forschung ausdrücklich auf den Mangel an
+realen Datensätzen zurück \cite{mutemi2024ecommerce}. Zweitens ist Betrug naturgemäß
+selten, sodass die Daten stark unausgewogen sind. Beide Umstände sprechen dafür, die
+Erkennung nicht auf gekennzeichnete Beispiele zu stützen, sondern -- wie in dieser Arbeit
+-- auf synthetisch erzeugte Daten und ein unüberwachtes Verfahren
+(Kapitel~\ref{sec:datengrundlage} und Kapitel~\ref{sec:methodik-implementierung}). Ein
+detaillierter Vergleich einzelner Algorithmen erfolgt nicht an dieser Stelle, sondern bei
+der Verfahrensauswahl in Abschnitt~\ref{sec:methodik-loesungsraum}.
+
+\subsection{Betrugserkennung im Gesundheitswesen}
+\label{sec:vw-gesundheit}
+
+Der Anwendungskontext dieser Arbeit ist der Betrugserkennung in Versicherungs- und
+Abrechnungsdaten des Gesundheitswesens am nächsten. Prova wendet auf einen Datensatz aus
+558.211 stationären und ambulanten Abrechnungsfällen mehrere Modelle des maschinellen
+Lernens an, darunter Random Forest, XGBoost, Support Vector Machines, einen Isolation
+Forest, ein tiefes neuronales Netz sowie ein Stacking-Ensemble \cite{prova2024healthcare}.
+Die Modelle werden anhand von Genauigkeit (Accuracy), Precision, Recall, F1-Maß und ROC-AUC bewertet.
+Das Stacking-Ensemble erzielt mit einer Genauigkeit von 92,79\,\% und einem ROC-AUC-Wert
+von 96,95\,\% die besten Ergebnisse; die Interpretierbarkeit der Modelle wird über
+eine SHAP-Analyse hergestellt \cite{prova2024healthcare}.
+
+Zwei Punkte sind dabei für die vorliegende Arbeit von Bedeutung. Zum einen gehört der
+Isolation Forest zu den evaluierten Verfahren, was die spätere Methodenwahl als gängige
+Praxis stützt; die eigentliche Begründung der Auswahl erfolgt in
+Abschnitt~\ref{sec:methodik-isoforest}. Zum anderen arbeitet diese Studie mit
+reichhaltigen, strukturierten Abrechnungsdaten, die zahlreiche Merkmale je Fall enthalten.
+Der hier betrachtete Datenstrom ist demgegenüber deutlich ärmer, da je Ereignis nur ein
+Zeitstempel, eine Badge-Kennung und ein RSSI-Wert vorliegen. Dieser Unterschied im
+Datentyp ist ein wesentlicher Grund für das in dieser Arbeit gewählte Vorgehen
+(Abschnitt~\ref{sec:vw-luecke}).
+
+\subsection{BLE-Spoofing und Manipulation von Compliance-Erfassungssystemen}
+\label{sec:vw-ble-spoofing}
+
+Ein zweiter Strang verwandter Arbeiten betrifft die technische Angriffsfläche und die
+Manipulation automatischer Erfassungssysteme. Auf der technischen Seite ist bekannt, dass
+BLE-Advertisements von jedem Gerät in Reichweite empfangen werden können. Zudem lassen
+sich unzureichend abgesicherte Verbindungen -- etwa offene, nicht authentifizierte
+Schreibzugriffe auf GATT-Charakteristiken -- von Dritten nachbilden. Die
+zugehörigen Schutzmechanismen und ihre konkrete Ausprägung im untersuchten System werden
+im Bedrohungsmodell (Abschnitt~\ref{sec:bedrohung-ble-security}) vertieft. An dieser Stelle
+genügt die Feststellung, dass das Beobachten und Fälschen von BLE-Verkehr ein bekanntes
+und praktisch durchführbares Vorgehen ist~\cite{ryan2013bluetooth, wu2020blesa}.
+
+Auf der Anwendungsseite sind elektronische Systeme zur Überwachung der
+Händehygiene-Compliance verbreitet. Für solche Systeme sind jedoch erhebliche
+Genauigkeits- und Validitätsprobleme dokumentiert: Die automatisch erhobenen Kennzahlen
+sind fehleranfällig, ordnen Ereignisse mitunter falsch zu und lassen sich umgehen
+\cite{wang2021electronic}. Dass automatische Compliance-Kennzahlen unzuverlässig und
+beeinflussbar sind, ordnet den hier betrachteten Angriffsvektor -- einen Insider, der die
+Erfassung zu seinem Vorteil beeinflusst -- in eine bekannte Problematik ein.
+
+\subsection{Abgrenzung und gewählter Ansatz}
+\label{sec:vw-luecke}
+
+Die betrachteten Arbeiten zeigen, dass maschinelles Lernen ein etabliertes Mittel der
+Betrugserkennung ist und dass die Manipulation automatischer Erfassungssysteme
+grundsätzlich bekannt ist. Der hier betrachtete Anwendungsfall unterscheidet sich jedoch in
+mehreren Punkten von diesen Arbeiten, und diese Unterschiede prägen das gewählte Vorgehen.
+Erstens ist die Datengrundlage außergewöhnlich knapp: Anders als bei den reichhaltigen
+Transaktions- oder Abrechnungsdaten der Literatur stehen je Ereignis nur ein Zeitstempel,
+eine Badge-Kennung und ein RSSI-Wert zur Verfügung. Zweitens ist ein
+einzelnes gefälschtes Ereignis byte-identisch zu einem echten, sodass die Erkennung rein
+verhaltensbasiert über das Muster vieler Ereignisse erfolgen muss. Drittens handelt es
+sich um einen Insider mit legitimem Zugriff, gegen den eine reine Absicherung auf
+Protokollebene nicht ausreicht (Abschnitt~\ref{sec:poc-ergebnis}). Schließlich fehlen
+gekennzeichnete Betrugsfälle, sodass ein unüberwachtes Vorgehen erforderlich ist.
+
+Aus diesen Unterschieden ergibt sich das Vorgehen dieser Arbeit: ein unüberwachter, auf wenige
+verhaltensbasierte Merkmale je Badge und Tag gestützter Detektor auf Basis eines Isolation
+Forest sowie ein Angriffsprototyp, der die Bedrohung praktisch belegt und die für die
+Evaluation benötigten Daten erzeugt. Die konkrete Auswahl des Verfahrens wird in
+Abschnitt~\ref{sec:methodik-loesungsraum} begründet.

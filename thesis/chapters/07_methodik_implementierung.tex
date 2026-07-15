@@ -1,0 +1,129 @@
+\section{Methodik und Implementierung}
+\label{sec:methodik-implementierung}
+
+Dieses Kapitel begründet die Wahl des Erkennungsverfahrens und beschreibt seine Umsetzung.
+Zunächst wird der Lösungsraum unüberwachter Verfahren aufgespannt
+(Abschnitt~\ref{sec:methodik-loesungsraum}) und die Wahl des Isolation Forest begründet
+(Abschnitt~\ref{sec:methodik-isoforest}); anschließend wird die dreistufige Pipeline
+vorgestellt, die die in Kapitel~\ref{sec:datengrundlage} definierten Merkmale verarbeitet
+(Abschnitt~\ref{sec:methodik-pipeline}). Methodik und Implementierung sind bewusst
+zusammengefasst, da die Merkmale bereits in der Datengrundlage entwickelt wurden.
+
+\subsection{Lösungsraum: Verfahren zur Anomalieerkennung}
+\label{sec:methodik-loesungsraum}
+
+Wie in Abschnitt~\ref{sec:grundlagen-anomalie} dargelegt, ist ein unüberwachtes Verfahren
+erforderlich, da keine gekennzeichneten Betrugsfälle vorliegen und ein Modell allein aus dem
+Normalverhalten lernen muss. Innerhalb der unüberwachten Anomalieerkennung kommen mehrere
+Verfahren in Betracht.
+
+Der \emph{Isolation Forest} isoliert Datenpunkte durch wiederholte zufällige Aufteilungen
+des Merkmalsraums; anomale Punkte lassen sich mit wenigen Schnitten abtrennen und erhalten
+dadurch einen hohen Anomalie-Score~\cite{liu2008isolation}. Die \emph{One-Class SVM} lernt eine Hülle um die
+Normaldaten und bewertet Punkte außerhalb dieser Hülle als auffällig~\cite{scholkopf2001oneclass}. Der \emph{Local
+Outlier Factor} vergleicht die lokale Dichte eines Punktes mit der seiner Nachbarn~\cite{breunig2000lof}. Als
+einfache Referenz käme zudem eine reine Schwellenwertregel in Frage, etwa ein Grenzwert auf
+der Ereignisanzahl.
+
+Für die Auswahl sind mehrere Kriterien maßgeblich: dass kein Label benötigt wird, eine gute
+Eignung bei wenigen Merkmalen je Badge-Tag (Kapitel~\ref{sec:datengrundlage}),
+Interpretierbarkeit, Robustheit sowie ein geringer Rechenaufwand. Der Vergleich erfolgt an
+dieser Stelle konzeptionell; ein empirischer Vergleich mit den genannten Alternativen findet
+sich in der Evaluation (Abschnitt~\ref{sec:eval-baseline}) und bestätigt die getroffene Wahl.
+
+\subsection{Auswahl: Isolation Forest}
+\label{sec:methodik-isoforest}
+
+Die Wahl fällt auf den Isolation Forest. Er benötigt keine Label und eignet sich gut für die
+hier vorliegenden, niedrigdimensionalen Merkmale; zugleich ist er effizient und über die
+Pfadlänge beziehungsweise den daraus abgeleiteten Anomalie-Score gut interpretierbar~\cite{liu2008isolation}. Diese
+Eigenschaften passen zur Ausgangslage besser als die rechenaufwendigeren oder schwerer zu
+deutenden Alternativen. Auch die anwendungsnahe Literatur setzt das Verfahren ein
+(Abschnitt~\ref{sec:vw-gesundheit}).
+
+Das Modell wird ausschließlich auf Normaldaten trainiert -- den 460~Badge-Tagen des
+Trainingszeitraums -- und anschließend auf dem zeitlich getrennten Testzeitraum angewendet.
+Für die Bewertung eines Badge-Tages liefert das Verfahren eine Entscheidung (auffällig oder
+unauffällig) sowie einen Anomalie-Score, der angibt, wie stark der Punkt vom Normalbereich
+abweicht.
+
+Ein zentraler Parameter ist die \texttt{contamination}, die den Schwellenwert festlegt, ab
+dem ein Badge-Tag als betrügerisch gilt. Sie entspricht dem erwarteten Anteil auffälliger
+Fälle und ist im Klinikkontext niedrig anzusetzen, in der Größenordnung von 0,01 bis 0,05.
+Diese erwartete Größenordnung ist strikt zu unterscheiden von der tatsächlichen Kontamination
+des konstruierten Testdatensatzes (11,9~\%), die lediglich eine Eigenschaft des Testaufbaus
+ist. Für das Modell wird ein Wert von 0,03 verwendet.
+
+Offen auszuweisen ist dabei eine methodische Schwäche: Dieser Wert wurde anhand der
+Ergebnisse auf dem Testdatensatz gewählt, da er dort das beste F1-Maß liefert. Darin liegt
+eine Form der Datenkontamination (Data Leakage), auf die in der Evaluation zurückzukommen ist
+(Abschnitt~\ref{sec:eval-contamination}).
+
+\subsection{Implementierung der Pipeline}
+\label{sec:methodik-pipeline}
+
+Die Umsetzung besteht aus drei aufeinanderfolgenden Schritten: der Erzeugung der
+Ereignisdaten, ihrer Aggregation zu Merkmalen und dem Training des Modells. Zur
+Reproduzierbarkeit tragen ein durchgängig fester Zufalls-Startwert
+(\texttt{random\_state~=~42}) sowie die deterministische Verarbeitung bei. Zwei
+Einschränkungen sind zu nennen: Die Abhängigkeiten (\texttt{requirements.txt}) sind nicht auf
+feste Versionen festgelegt, und die Spalte \texttt{datetime\_MESZ} trägt trotz ihres Namens
+Zeitstempel in koordinierter Weltzeit (UTC). Die vollständigen Quelltexte finden sich in
+Anhang~\ref{sec:anhang-quelltext-detektor}.
+Abbildung~\ref{fig:pipeline} zeigt die Pipeline im Überblick.
+
+\begin{figure}[htbp]
+  \centering
+  \resizebox{\textwidth}{!}{%
+  \begin{tikzpicture}[
+      >={Stealth[round]},
+      proc/.style={draw, rounded corners, minimum width=2.8cm, minimum height=1.2cm, align=center, font=\footnotesize},
+      lbl/.style={font=\footnotesize\itshape, align=center}]
+    \node[proc] (gen) {\texttt{generate\_synthetic.py}};
+    \node[proc, right=2.4cm of gen] (agg) {\texttt{aggregate.py}};
+    \node[proc, right=2.4cm of agg] (mod) {\texttt{model.ipynb}\\Isolation Forest};
+    \node[font=\footnotesize, align=left, right=2.2cm of mod] (out) {Anomalie-Score,\\Entscheidung};
+    \draw[->] (gen) -- node[lbl, above]{Ereignisse} (agg);
+    \draw[->] (agg) -- node[lbl, above]{Merkmale je\\Badge-Tag} (mod);
+    \draw[->] (mod) -- (out);
+  \end{tikzpicture}}
+  \caption{Die dreistufige Detektor-Pipeline: von der Datenerzeugung über die
+    Merkmalsaggregation zum Training und Scoring des Isolation Forest.}
+  \label{fig:pipeline}
+\end{figure}
+
+\subsubsection{Datengenerierung (generate\_synthetic.py)}
+\label{sec:methodik-generator}
+
+Der Generator (\texttt{generate\_synthetic.py}) setzt das in
+Abschnitt~\ref{sec:bedrohung-angreifer} festgelegte Angreiferprofil in Code um; die dortigen
+Kennwerte werden nicht wiederholt. Er erzeugt für jede Pflegekraft schichtabhängig
+Normalereignisse und für die betrügerischen Badges das beschriebene Angriffsmuster. Eine
+Funktion (\texttt{enforce\_min\_gap}) stellt dabei den jeweiligen Mindestabstand zwischen
+zwei Ereignissen sicher. Der RSSI-Wert wird je Ereignis um eine badge-spezifische Grundlinie
+gestreut, wobei für Normal- und Betrugsverhalten unterschiedliche Streuungen verwendet
+werden. Ausgegeben werden die Dateien \texttt{train\_normal.csv} und \texttt{test\_mixed.csv}
+sowie die Liste der betrügerischen Kennungen (\texttt{fraud\_ids.txt}).
+
+\subsubsection{Merkmalsaggregation (aggregate.py)}
+\label{sec:methodik-aggregation}
+
+Die Aggregation (\texttt{aggregate.py}) fasst die Ereignisse zu einer Zeile je Badge und
+Kalendertag zusammen. Sie berechnet die Shannon-Entropie (zur Basis~2) über die
+24-Stunden-Verteilung, den Median der Abstände aufeinanderfolgender Ereignisse (als
+ganzzahligen Sekundenwert) sowie die Standardabweichung der RSSI-Werte. Badge-Tage mit
+weniger als zwei Ereignissen werden verworfen. Für den Testdatensatz wird zusätzlich das
+Label \texttt{is\_fraud} vergeben. Beschrieben ist hier ausschließlich die Berechnung; die
+Bedeutung und die Wertebereiche der Merkmale stehen in Abschnitt~\ref{sec:daten-merkmale}.
+
+\subsubsection{Modelltraining und Scoring (model.ipynb)}
+\label{sec:methodik-modell}
+
+Das Training und die Bewertung erfolgen in einem Notebook (\texttt{model.ipynb}) mit der
+Bibliothek scikit-learn~\cite{pedregosa2011scikit}. Verwendet wird ein \texttt{IsolationForest} mit 100~Bäumen
+(\texttt{n\_estimators~=~100}), der Kontamination 0,03 und festem Zufalls-Startwert
+(\texttt{random\_state~=~42}). Das Modell wird auf den Trainingsmerkmalen (nur Normaldaten)
+angepasst und anschließend auf den Testmerkmalen ausgewertet, wobei je Badge-Tag eine
+Entscheidung und ein Anomalie-Score bestimmt werden. Die daraus resultierenden Kennzahlen,
+die Sensitivitätsanalyse zur Kontamination und die Ablation des vierten Merkmals werden in
+der Evaluation dargestellt (Kapitel~\ref{sec:evaluation}).

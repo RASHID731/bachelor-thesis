@@ -1,0 +1,66 @@
+\section{Fazit und Ausblick}
+\label{sec:fazit}
+
+Diese Arbeit ist der Erkennung von Betrug in einem Belohnungssystem für Händedesinfektion
+nachgegangen. Das abschließende Kapitel beantwortet die Forschungsfrage
+(Abschnitt~\ref{sec:fazit-zusammenfassung}), fasst Ergebnisse und Grenzen zusammen
+(Abschnitt~\ref{sec:fazit-grenzen}) und gibt einen Ausblick auf die weitere Entwicklung
+(Abschnitt~\ref{sec:fazit-ausblick}).
+
+\subsection{Zusammenfassung und Beantwortung der Forschungsfrage}
+\label{sec:fazit-zusammenfassung}
+
+Ausgangspunkt war die Beobachtung, dass sich Desinfektionsereignisse per Bluetooth Low
+Energy fälschen lassen und ein gefälschtes Ereignis auf Protokollebene nicht von einem
+echten zu unterscheiden ist. Der Proof of Concept hat gezeigt, dass dieser Angriff mit
+handelsüblichen Mitteln praktisch durchführbar ist. Da sich eine kryptografische Prävention
+weder auf die ausgelieferte Geräteflotte nachrüsten lässt noch den Insider als legitimen
+Schlüsselinhaber stoppt (Abschnitt~\ref{sec:poc-ergebnis}), ist eine verhaltensbasierte
+Erkennung als komplementärer Schutz notwendig.
+
+Damit lässt sich die in der Einleitung gestellte Forschungsfrage
+(Abschnitt~\ref{sec:einl-ziel}) beantworten: BLE-gebuchter Belohnungsbetrug lässt sich
+allein aus dem Verhaltensmuster je Badge und Tag erkennen, auch ohne gekennzeichnete
+Betrugsfälle. Ein einzelnes Ereignis ist nicht prüfbar, das Muster über die Zeit hingegen
+schon; genau dies operationalisiert der vorgeschlagene unüberwachte Isolation Forest über
+wenige Merkmale je Badge und Tag.
+
+Die Arbeit hat dazu zwei Beiträge geleistet: einen funktionsfähigen Angriffsprototyp, der
+die Bedrohung belegt, und -- als Hauptbeitrag -- den darauf aufbauenden Detektor.
+
+\subsection{Ergebnisse und Grenzen}
+\label{sec:fazit-grenzen}
+
+Auf den synthetischen Testdaten (235~Badge-Tage, davon 28 betrügerisch) erkennt der Detektor
+mit vier Merkmalen bei einem Kontaminationswert von 0,03 alle Betrugsfälle (Recall~1,000).
+Die Precision liegt bei 0,875, das F1-Maß bei 0,933 und die Accuracy bei 0,983. Die
+Ablation hat gezeigt, dass das fragile Merkmal \texttt{rssi\_std} dabei nur einen begrenzten
+Zusatznutzen liefert: Auch mit den drei rein verhaltensbasierten Merkmalen, die sich allein
+aus Zeitstempel und Badge-Kennung berechnen lassen, bleibt die Erkennung wirksam (F1-Maß
+0,885 statt 0,933, Abschnitt~\ref{sec:eval-ablation}). Die Forschungsfrage ist damit auch
+unter ihrer eigenen Voraussetzung positiv beantwortet.
+
+Diese Ergebnisse sind vor dem Hintergrund mehrerer bereits benannter Grenzen zu lesen: Die
+Daten sind synthetisch, die Betrugsstichprobe ist klein, es wurde nur ein nicht-adaptives
+Angriffsprofil geprüft, und der Schwellenwert wurde auf den Testdaten gewählt. Die
+Kennzahlen sind daher als Beleg der grundsätzlichen Machbarkeit zu verstehen, nicht als
+abschließende Leistungsangabe.
+
+\subsection{Ausblick}
+\label{sec:fazit-ausblick}
+
+Aus der Arbeit ergeben sich mehrere Ansätze für die weitere Entwicklung. Kurzfristig sollte
+das fragile Merkmal \texttt{rssi\_std} durch robustere Merkmale ersetzt
+werden, die sich aus den ohnehin vorhandenen Buchungsdaten gewinnen lassen
+(Klasse~A, Abschnitt~\ref{sec:disk-merkmale}); dies erfordert lediglich eine Erweiterung des
+Datengenerators. Mittelfristig kommen leistungsfähigere Sequenzmodelle in Betracht, und der
+Detektor sollte gegen einen adaptiven Angreifer geprüft werden, der die Erkennung gezielt
+umgeht. Die wichtigste Voraussetzung für einen praktischen Einsatz ist jedoch eine
+Validierung an realen statt synthetischen Daten.
+
+Ein produktiver Einsatz setzt schließlich die in Kapitel~\ref{sec:diskussion} erörterten
+organisatorischen und datenschutzrechtlichen Voraussetzungen voraus -- insbesondere eine
+Betriebs- oder Dienstvereinbarung, eine Datenschutz-Folgenabschätzung und die tatsächliche
+Pseudonymisierung der Kennungen (Abschnitt~\ref{sec:disk-governance}). Prävention und
+Detektion sind dabei nicht als Alternativen, sondern als einander ergänzende Schutzschichten
+zu verstehen.

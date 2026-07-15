@@ -1,0 +1,142 @@
+\section{Diskussion}
+\label{sec:diskussion}
+
+Nachdem der Detektor entwickelt und bewertet wurde, tritt dieses Kapitel einen Schritt
+zurück. Es ordnet zunächst die Ergebnisse und ihre Grenzen ein
+(Abschnitt~\ref{sec:disk-einordnung}) und wendet sich dann zwei eng verbundenen Fragen zu:
+Wie ließe sich die Erkennung verbessern (Abschnitt~\ref{sec:disk-merkmale}), und welchen
+datenschutzrechtlichen Preis hätte eine solche Verbesserung
+(Abschnitte~\ref{sec:disk-datenschutz} und~\ref{sec:disk-governance})? Leitgedanke ist eine
+Spannung: Zusätzliche Merkmale können die Erkennung verbessern, kehren aber tendenziell die
+Datenminimierung um. Die bereits im Proof of Concept geführte Abwägung zwischen Prävention
+und Detektion (Abschnitt~\ref{sec:poc-ergebnis}) wird hier nicht wiederholt.
+
+\subsection{Einordnung der Ergebnisse und Grenzen}
+\label{sec:disk-einordnung}
+
+Der Detektor trennt das synthetische Angriffsverhalten zuverlässig vom Normalverhalten: Mit
+vier Merkmalen werden alle Betrugsfälle bei wenigen Fehlalarmen erkannt
+(Kapitel~\ref{sec:evaluation}). Diese Zahlen sind jedoch mit Zurückhaltung zu deuten. Sie
+beruhen auf synthetischen Daten, einer kleinen Betrugsstichprobe und einem einzigen,
+nicht-adaptiven Angriffsprofil; zudem wurde der Schwellenwert auf den Testdaten optimiert.
+
+Besondere Beachtung verdient das Merkmal \texttt{rssi\_std}. In der Zwischenpräsentation
+dieser Arbeit wurde es noch als vollwertiges viertes Merkmal geführt. Zwei Beobachtungen
+relativieren diese Rolle: Das Merkmal ist unsicher kalibriert
+(Abschnitt~\ref{sec:daten-merkmale-rssi}), und die Ablation
+(Abschnitt~\ref{sec:eval-ablation}) zeigt, dass sein Wegfall die Erkennungsgüte nur
+geringfügig senkt. Daraus folgt eine klare Richtung für die weitere Entwicklung: Statt das
+fragile Merkmal beizubehalten, sollte die Erkennung auf robustere Merkmale gestützt werden.
+
+\subsection{Erweiterung der Merkmale entlang der Datenebene}
+\label{sec:disk-merkmale}
+
+Naheliegende Verbesserungen bestehen darin, weitere Merkmale hinzuzunehmen. Für die
+datenschutzrechtliche Bewertung ist dabei weniger die Anzahl der Merkmale entscheidend als
+die \emph{Datenebene}, aus der sie stammen. Danach lassen sich drei Klassen unterscheiden.
+
+\emph{Klasse~A} umfasst Merkmale, die sich aus den ohnehin vorhandenen Buchungsdaten
+gewinnen lassen, ohne neue personenbezogene Daten zu erheben. Dazu zählen die Vielfalt der
+genutzten Spender, die Feinstruktur der zeitlichen Abstände (etwa der Anteil sehr kurzer
+Abstände) oder ein Vergleich mit der Gruppe vergleichbarer Badges (Peer-Group-Normierung).
+Solche Merkmale erfordern lediglich eine Erweiterung des Generators, da die
+Detektor-Pipeline die Spender-Kennung bislang nicht führt (Abschnitt~\ref{sec:daten-synthese});
+sie sind der aussichtsreichste Weg, das fragile \texttt{rssi\_std} zu ersetzen.
+
+\emph{Klasse~B} umfasst leistungsfähigere Modelle auf derselben Datenbasis, etwa Sequenz-
+oder Zeitreihenverfahren, die den Tagesverlauf statt nur aggregierter Tageswerte betrachten.
+Sie erschließen keine neuen Datenquellen, gehen aber zulasten der Interpretierbarkeit und
+sind daher eher ein Ausblick.
+
+\emph{Klasse~C} schließlich umfasst Merkmale aus \emph{neuen} Datenquellen, etwa einen
+Abgleich mit dem Dienstplan (ein Ereignis außerhalb der Dienstzeit) oder eine
+sniffer-basierte Ortung. Solche Merkmale wären hochwirksam, aber datenschutzrechtlich teuer
+und führen unmittelbar zu der Abwägung des folgenden Abschnitts. Zudem ist Vorsicht geboten:
+Ein einzelnes Signal -- etwa eine Buchung an einem dienstfreien Tag -- hat oft auch harmlose
+Erklärungen (Schichttausch, Bereitschaft) und trägt für sich genommen keinen Betrugsnachweis.
+
+\subsection{Datenschutz und Datenminimierung}
+\label{sec:disk-datenschutz}
+
+Jede Verarbeitung von Beschäftigtendaten bedarf einer Rechtsgrundlage, und gerade hier zeigt
+sich die eingangs genannte Spannung. Die im bisherigen Ansatz verwirklichte
+Datenminimierung (Art.~5 Abs.~1 lit.~c DSGVO) -- es werden nur Zeitstempel und Kennung
+verarbeitet, bewertet werden aggregierte Tagesmuster -- stärkt die rechtliche Position,
+entscheidet die Abwägung aber nicht allein.
+
+Als Rechtsgrundlage kommt im vorliegenden Fall das berechtigte Interesse
+(Art.~6 Abs.~1 lit.~f DSGVO) in Betracht; die Verhinderung von Betrug ist ausweislich des
+Erwägungsgrundes~47 ein anerkanntes berechtigtes Interesse. Die Vertragsdurchführung
+(Art.~6 Abs.~1 lit.~b DSGVO) trägt dagegen nicht, da die Betrugserkennung für die
+Durchführung des Arbeitsvertrags nicht erforderlich ist und die Rechtfertigungsgründe des
+Art.~6 DSGVO nach der Rechtsprechung eng auszulegen sind (EuGH, Urteil vom 4.~Juli 2023,
+C-252/21~\cite{eugh_c252_21}). Auch auf die im
+Beschäftigungskontext häufig herangezogene Vorschrift des §~26 Abs.~1 BDSG lässt sich die
+Verarbeitung nicht ohne Weiteres stützen: Der Europäische Gerichtshof hat entschieden, dass
+nationale Regelungen zum Beschäftigtendatenschutz, die lediglich die Vorgaben der DSGVO
+wiederholen, keine spezifischeren Vorschriften im Sinne der Öffnungsklausel des Art.~88
+DSGVO darstellen (EuGH, Urteil vom 30.~März 2023, C-34/21~\cite{eugh_c34_21}). Das
+Bundesarbeitsgericht hat diese Rechtsprechung übernommen und §~26 Abs.~1 Satz~1 BDSG als
+Rechtsgrundlage für unanwendbar erklärt (BAG, Urteil vom 8.~Mai 2025,
+8~AZR~209/21~\cite{bag_8azr209_21}). Die Verarbeitung ist daher auf
+Art.~6 Abs.~1 lit.~f DSGVO zu stützen.
+
+Ein besonderes Augenmerk gilt den besonderen Kategorien personenbezogener Daten
+(Art.~9 DSGVO). Nach der Rechtsprechung des Europäischen Gerichtshofs fallen darunter auch
+Daten, die sensible Informationen nur \emph{mittelbar} offenbaren können (EuGH, Urteil vom
+1.~August 2022, C-184/20~\cite{eugh_c184_20}; bestätigt in EuGH, Urteil vom 4.~Juli 2023,
+C-252/21~\cite{eugh_c252_21}). Für den
+Detektor ist dies bedeutsam: Grobe Tagesaggregate lassen kaum Rückschlüsse auf sensible
+Informationen zu und dürften außerhalb des Art.~9 liegen; feingranulare Merkmale der
+Klasse~C -- etwa detaillierte Bewegungs- oder Anwesenheitsdaten -- könnten dagegen
+Gesundheits- oder Verhaltensmuster offenbaren und in den Anwendungsbereich des Art.~9 fallen.
+Datenminimierung ist damit zugleich eine Minimierung des Art.-9-Risikos, was die Merkmale
+der Klasse~C rechtlich am schwersten macht.
+
+Weitere Grenzen ergeben sich aus der Zweckbindung (Art.~5 Abs.~1 lit.~b DSGVO): Zu einem
+bestimmten Zweck erhobene Daten dürfen nicht ohne Weiteres für die Betrugserkennung
+zweckentfremdet werden (Function Creep), was insbesondere die Hinzunahme neuer Datenquellen
+(Klasse~C) begrenzt. Aus der Speicherbegrenzung (Art.~5 Abs.~1 lit.~e DSGVO) folgt ein
+Lösch- und Aufbewahrungskonzept. Schließlich mildert die Pseudonymisierung der
+Badge-Kennungen das Risiko, hebt den Personenbezug aber nicht auf; im derzeitigen Stand ist
+sie zudem noch nicht umgesetzt, da die Aggregation die Kennungen im Klartext verarbeitet.
+
+\subsection{Beschäftigtenschutz und Governance}
+\label{sec:disk-governance}
+
+Über die Rechtsgrundlage hinaus ist die Verarbeitung organisatorisch einzubetten. Ein
+System, das das Verhalten von Beschäftigten auswertet, ist objektiv geeignet, deren
+Verhalten und Leistung zu überwachen; für die Mitbestimmung genügt bereits diese objektive
+Eignung (BAG, Beschluss vom 16.~Juli 2024, 1~ABR~16/23~\cite{bag_1abr16_23}). Es unterliegt
+damit der Mitbestimmung des Betriebsrats (§~87 Abs.~1 Nr.~6 BetrVG) beziehungsweise des
+Personalrats nach dem einschlägigen Personalvertretungsrecht, soweit ein solches Gremium
+besteht. Eine
+Betriebs- oder Dienstvereinbarung kann zugleich als kollektivrechtliche Rechtsgrundlage
+dienen (Art.~88 Abs.~1 DSGVO) und die Verarbeitung transparent machen; die darin angenommene
+Erforderlichkeit der Verarbeitung unterliegt allerdings der uneingeschränkten gerichtlichen
+Kontrolle (EuGH, Urteil vom 19.~Dezember 2024, C-65/23~\cite{eugh_c65_23}). Angesichts der
+systematischen Auswertung von Beschäftigtendaten ist zudem eine
+Datenschutz-Folgenabschätzung durchzuführen; die systematische Überwachung von
+Beschäftigten zählt zu den Verarbeitungen, für die eine solche verpflichtend ist
+(Art.~35 Abs.~3 und~4 DSGVO; DSK-Muss-Liste~\cite{dsk_musterliste2018}).
+
+Als konkrete Schutzmaßnahmen bieten sich an: die bereits verwirklichte Aggregation, eine
+tatsächliche Pseudonymisierung der Kennungen, eine Re-Identifikation erst bei bestätigtem
+Verdacht sowie ein Vier-Augen-Prinzip. Insbesondere darf ein Anomalie-Score nicht
+unmittelbar zu einer nachteiligen Maßnahme führen; wegen der zu erwartenden Fehlalarme~--
+die Precision liegt bei 0,875 (Abschnitt~\ref{sec:eval-leistung})~-- ist eine menschliche
+Prüfung vorzuschalten, bevor Konsequenzen gezogen werden. Eine ausschließlich auf
+automatisierter Verarbeitung beruhende Entscheidung mit erheblicher Wirkung wäre nach
+Art.~22 DSGVO ohnehin unzulässig. Die
+Rahmung als Belohnungs- und nicht als Bestrafungssystem begrenzt dabei die Zulässigkeit
+einer immer weiter ausgreifenden Datenerhebung.
+
+Offen bleibt schließlich eine Frage, die die Rechtsgrundlage maßgeblich beeinflusst: die
+Trägerschaft der einsetzenden Klinik. Die verfügbaren Hinweise sind uneinheitlich -- die
+reale Aufnahme trägt den Ortsbezug Stralsund (Abschnitt~\ref{sec:daten-capture}), während
+ein Firmware-Schalter (\texttt{BDH\_KLINIK\_HGW}) auf einen Standort in Greifswald verweist.
+Bis zu einer Klärung sind beide Fälle zu bedenken: Bei einem privaten Träger richtet sich
+die Verarbeitung nach Art.~6 Abs.~1 lit.~f DSGVO in Verbindung mit dem
+Betriebsverfassungsrecht; bei einem öffentlichen Träger tritt an deren Stelle die
+Wahrnehmung einer öffentlichen Aufgabe (Art.~6 Abs.~1 lit.~e DSGVO) in Verbindung mit dem
+Landesdatenschutzgesetz und dem Personalvertretungsrecht Mecklenburg-Vorpommerns.

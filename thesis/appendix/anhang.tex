@@ -1,0 +1,144 @@
+\section{Anhang}
+\label{sec:anhang}
+
+Der Anhang enthält ergänzende Referenzen zu den im Haupttext getroffenen Aussagen: die
+Referenz der Buchungs-Frames (Abschnitt~\ref{sec:anhang-protokoll}), die formalen
+Definitionen der Merkmale (Abschnitt~\ref{sec:anhang-merkmale}), einen Auszug der
+Merkmalstabelle (Abschnitt~\ref{sec:anhang-tabelle}) sowie die Quelltexte des
+Angriffsprototyps (Abschnitt~\ref{sec:anhang-quelltext-angriff}) und der Detektor-Pipeline
+(Abschnitt~\ref{sec:anhang-quelltext-detektor}).
+
+\subsection{BLE-Protokoll: Referenz der Buchungs-Frames}
+\label{sec:anhang-protokoll}
+
+Der Buchungsbefehl (\texttt{0xA1}, in der Firmware \texttt{CMD\_WR\_BOOKING\_RECORD}, im
+Prototyp \texttt{CMD\_NEW\_BOOKING}) besteht aus einem 21~Byte langen Rahmen. Der schreibende
+Central liefert dabei keinen Zeitstempel; diesen ergänzt das Badge aus seiner internen
+Echtzeituhr. Tabelle~\ref{tab:anhang-frame} zeigt die Feldbelegung.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Feldbelegung des 21-Byte-Buchungsrahmens (\texttt{0xA1}).}
+  \label{tab:anhang-frame}
+  \begin{tabular}{lll}
+    \toprule
+    Byte & Feld & Bemerkung \\
+    \midrule
+    0      & Befehlscode                & \texttt{0xA1} \\
+    1--8   & Spender-Kennung            & 8 Byte; im Angriff frei wählbar \\
+    9      & Batteriestand              & in Prozent \\
+    10--11 & Konfigurationsversion      & \\
+    12--15 & Firmware-Version           & \texttt{version\_build} = Byte 14--15 \\
+    16     & Status                     & \\
+    17--18 & Batteriespannung (mV)      & nur bei \texttt{version\_build} $>$ 542 \\
+    19--20 & Anzahl anonymer Buchungen  & nur bei \texttt{version\_build} $>$ 542 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+Der Befehl \texttt{CMD\_SET\_USER} (\texttt{0xA5}) dient eigentlich der Anzeige eines
+Benutzernamens; der Prototyp sendet lediglich die drei Byte \texttt{A5 AD DE}. Als
+Nebenwirkung legt die Firmware einen Pseudo-Buchungssatz ab, dessen Spender-Kennung
+weitgehend leer bleibt: Nur die beiden vom Befehl mitgeführten Byte werden in ihre letzten
+beiden Byte übernommen, sodass die Kennung im Angriff auf \texttt{DE AD} endet. Tabelle
+\ref{tab:anhang-cmds} listet die für den Angriff relevanten Befehle.
+
+\begin{table}[htbp]
+  \centering
+  \caption{Für den Angriff relevante Befehlscodes (Firmware-Bezeichnungen).}
+  \label{tab:anhang-cmds}
+  \begin{tabular}{lll}
+    \toprule
+    Code & Bezeichnung & Funktion \\
+    \midrule
+    \texttt{0xA1} & \texttt{CMD\_WR\_BOOKING\_RECORD}  & Buchungssatz schreiben \\
+    \texttt{0xA2} & \texttt{CMD\_RD\_BOOKING\_RECORD}  & Buchungssatz lesen (über \texttt{0xFEEB}) \\
+    \texttt{0xA3} & \texttt{CMD\_DEL\_BOOKING\_RECORD} & Buchungssatz löschen \\
+    \texttt{0xA5} & \texttt{CMD\_SET\_USER}            & Benutzername setzen (Pseudo-Datensatz) \\
+    \texttt{0xAF} & \texttt{CMD\_PERFORM\_SYSTEM\_RESET} & Systemneustart (hebt die Sperre auf) \\
+    \texttt{0xB1} & \texttt{CMD\_RESET\_BOOKING\_DATA} & Buchungsdaten zurücksetzen \\
+    \texttt{0xB2} & \texttt{CMD\_RESET\_COUNTERS}      & Zähler zurücksetzen \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+\subsection{Definition und Formeln der vier Merkmale}
+\label{sec:anhang-merkmale}
+
+Sei ein Badge-Tag durch seine nach der Zeit geordneten Ereignisse mit Zeitstempeln
+$t_1 \le \dots \le t_n$ und Empfangsfeldstärken $r_1, \dots, r_n$ gegeben. Die vier Merkmale
+sind wie folgt definiert:
+
+\begin{itemize}
+  \item \texttt{count}: die Anzahl der Ereignisse, $\mathrm{count} = n$.
+  \item \texttt{median\_gap}: der Median der Abstände aufeinanderfolgender Ereignisse (in
+    Sekunden, ganzzahlig), $\operatorname{median}\{\, t_i - t_{i-1} : i = 2, \dots, n \,\}$.
+  \item \texttt{hourly\_entropy}: die Shannon-Entropie der Verteilung über die 24~Stunden
+    des Tages. Mit dem Anteil $p_h$ der Ereignisse in Stunde $h$ gilt
+    $H = -\sum_{h=0}^{23} p_h \log_2 p_h$ (mit $0 \cdot \log_2 0 := 0$),
+    also $H \in [0,\ \log_2 24]$ mit $\log_2 24 \approx 4{,}585$.
+  \item \texttt{rssi\_std}: die Standardabweichung der Empfangsfeldstärken,
+    $\sqrt{\tfrac{1}{n-1}\sum_{i=1}^{n} (r_i - \bar{r})^2}$.
+\end{itemize}
+
+Badge-Tage mit weniger als zwei Ereignissen ($n < 2$) werden verworfen, da für sie kein
+Abstand definiert ist.
+
+\subsection{Auszug der Merkmalstabelle (normal gegen Betrug)}
+\label{sec:anhang-tabelle}
+
+Tabelle~\ref{tab:anhang-features} zeigt einen Auszug der aggregierten Merkmale aus dem
+Testdatensatz: einige Badge-Tage eines normalen Badges sowie eines betrügerischen. Deutlich
+erkennbar sind die höhere Anzahl, der kleinere Median-Abstand, die höhere Entropie und die
+geringere RSSI-Streuung im Betrugsfall.
+
+\begin{table}[htbp]
+  \centering
+  \small
+  \caption{Auszug aus \texttt{test\_features.csv} (Badge-Kennungen gekürzt).}
+  \label{tab:anhang-features}
+  \begin{tabular}{llrrrrc}
+    \toprule
+    \texttt{device\_id} & Datum & \texttt{count} & \texttt{median\_gap} & \texttt{hourly\_entropy} & \texttt{rssi\_std} & Betrug \\
+    \midrule
+    0275dff6\dots & 2026-05-01 &  19 & 1156 & 2,65 & 3,41 & 0 \\
+    0275dff6\dots & 2026-05-02 &  12 & 1538 & 2,92 & 3,39 & 0 \\
+    0275dff6\dots & 2026-05-04 &   5 & 1067 & 0,97 & 4,09 & 0 \\
+    0275dff6\dots & 2026-05-06 &  12 & 1465 & 2,13 & 3,44 & 0 \\
+    \midrule
+    158b6125\dots & 2026-05-01 & 155 &  354 & 4,48 & 1,45 & 1 \\
+    158b6125\dots & 2026-05-02 & 102 &  635 & 4,42 & 1,47 & 1 \\
+    158b6125\dots & 2026-05-03 & 188 &  313 & 4,48 & 1,52 & 1 \\
+    \bottomrule
+  \end{tabular}
+\end{table}
+
+% Ab hier Quelltext-Listings: die eingebundenen Python-Dateien enthalten Gedankenstriche
+% (U+2014); die literate-Zuordnung bildet sie auf ein einfaches Minus ab.
+\lstset{literate={—}{{-}}1}
+
+\subsection{Quelltext des Angriffsprototyps}
+\label{sec:anhang-quelltext-angriff}
+
+Der vollständige Quelltext des Angriffsprototyps (unter anderem \texttt{nametag\_lib.py} und
+\texttt{nametag\_spoofer.py}) befindet sich im Projektarchiv. Das folgende Listing zeigt
+exemplarisch die Protokollkonstanten samt dem Rahmen des Pseudo-Datensatzes.
+
+\lstinputlisting[language=Python, firstnumber=33, linerange={33-53},
+  caption={Protokollkonstanten (Auszug aus \texttt{nametag\_lib.py}).}]{../prototype/spoofer/nametag_lib.py}
+
+\subsection{Quelltext der Detektor-Pipeline}
+\label{sec:anhang-quelltext-detektor}
+
+Der vollständige Quelltext der Detektor-Pipeline (\texttt{generate\_synthetic.py},
+\texttt{aggregate.py}, \texttt{model.ipynb} sowie die Zusatzskripte \texttt{ablation.py} und
+\texttt{baseline.py}) befindet sich ebenfalls im Projektarchiv; die Abhängigkeiten sind in
+\texttt{requirements.txt} ohne feste Versionen aufgeführt. Das folgende Listing zeigt die
+Kernberechnung der Merkmale.
+
+\lstinputlisting[language=Python, firstnumber=27, linerange={27-73},
+  caption={Merkmalsberechnung (Auszug aus \texttt{aggregate.py}).}]{../detection/aggregate.py}
+
+% Hinweis: Die Ergebnis-Plots (Score-Verteilung, Merkmalsraum, Kontaminations-Sweep,
+% Ablation) sind im Haupttext (Kapitel~\ref{sec:evaluation} bzw.~\ref{sec:datengrundlage})
+% platziert; ein separater Anhang-Abschnitt mit Duplikaten entfällt bewusst.

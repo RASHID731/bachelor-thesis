@@ -1,0 +1,99 @@
+\section{Bedrohungsmodell}
+\label{sec:bedrohungsmodell}
+
+Dieses Kapitel entwickelt das Bedrohungsmodell für den Spoofing-Angriff. Es benennt die
+schützenswerten Werte, führt die sicherheitsrelevanten Eigenschaften von BLE ein und
+leitet daraus die ausgenutzte Schwachstelle ab
+(Abschnitt~\ref{sec:bedrohung-ble-security}), beschreibt die Fähigkeiten und Annahmen des
+Angreifers (Abschnitt~\ref{sec:bedrohung-angreifer}) und schätzt abschließend
+Eintrittswahrscheinlichkeit und Schadenspotenzial ab
+(Abschnitt~\ref{sec:bedrohung-risiko}). Schützenswert ist in erster Linie die Integrität
+der gezählten Desinfektionsereignisse und der daraus abgeleiteten Belohnung. Als Angreifer
+wird ein Insider betrachtet, also eine legitime, badge-tragende Person.
+
+\subsection{BLE-Sicherheit und die Kernschwachstelle}
+\label{sec:bedrohung-ble-security}
+
+Während Kapitel~\ref{sec:grundlagen} BLE rein beschreibend eingeführt hat, sind für die
+Bedrohungsanalyse die Schutzmechanismen des Standards entscheidend. BLE sieht mehrere
+Sicherheitsstufen vor: Über Pairing und Bonding können sich zwei Geräte gegenseitig
+authentifizieren und einen gemeinsamen Schlüssel aushandeln, mit dem die Verbindung
+verschlüsselt wird. LE Secure Connections stellt dabei einen kryptografisch starken
+Schlüsselaustausch bereit, während das Verfahren Just Works zwar eine Verschlüsselung
+herstellt, aber keinen Schutz gegen einen Man-in-the-Middle bietet. Auf Ebene einzelner
+GATT-Charakteristiken kann der Zugriff zusätzlich eingeschränkt werden, etwa über
+signierte Schreibzugriffe \cite{bluetooth2023core}.
+
+Für das untersuchte System ist entscheidend, dass keiner dieser Schutzmechanismen greift.
+Die Charakteristik, über die ein Buchungssatz auf das Badge geschrieben wird
+(\texttt{0xBEEF} im Dienst \texttt{0xABCD}), ist ohne jede Absicherung erreichbar: Der
+Schreibzugriff läuft im offenen Modus (\texttt{BLE\_GAP\_CONN\_SEC\_MODE\_SET\_OPEN}), also
+ohne Pairing, ohne Authentifizierung und ohne Verschlüsselung. Jeder BLE-Central in
+Funkreichweite darf somit Buchungssätze schreiben. Diese Schwachstelle ist die Grundlage
+des gesamten Angriffs. Ihr firmwareseitiger Beleg wird im Proof of Concept
+(Abschnitt~\ref{sec:poc-firmware}) erbracht -- einschließlich eines Firmware-Kommentars,
+der den offenen Modus ausdrücklich als Provisorium kennzeichnet.
+
+\subsection{Angreifermodell und Annahmen}
+\label{sec:bedrohung-angreifer}
+
+Der betrachtete Angreifer benötigt keine besonderen Mittel. Es genügt ein handelsübliches
+Gerät mit BLE-Unterstützung, etwa ein Laptop, das sich in Funkreichweite eines Badges als
+BLE-Central ausgibt. Da der Schreibzugriff offen ist, sind weder Schlüssel noch ein
+physischer Eingriff in das Badge erforderlich; der Angreifer muss lediglich die Struktur
+eines gültigen Buchungssatzes kennen. Von besonderer Bedeutung ist, dass der gefährlichste
+Angreifer ein Insider ist: Die betrügende Pflegekraft ist die legitime Trägerin des Badges
+und ohnehin berechtigt, sich in dessen Nähe aufzuhalten.
+
+Dem Bedrohungsmodell liegt eine Annahme zugrunde, die explizit zu machen ist. Es wird
+vorausgesetzt, dass der Firmware-Stand auf der ausgelieferten Geräteflotte dem hier
+analysierten, im offenen Modus betriebenen Stand entspricht. Diese Annahme konnte
+nicht unabhängig verifiziert werden. Sollte die ausgelieferte Firmware den Schreibzugriff
+absichern, wäre ein Angriff durch einen externen Dritten erschwert. Der Insider bliebe
+davon jedoch weitgehend unberührt -- eine Beobachtung, die im Proof of Concept aufgegriffen
+wird (Abschnitt~\ref{sec:poc-ergebnis}).
+
+Das Ziel des Angreifers ist es, möglichst viele zusätzliche Desinfektionsereignisse zu
+buchen. Aus diesem Ziel ergibt sich ein charakteristisches Verhalten, das sich in drei
+Punkten vom Verhalten einer realen Pflegekraft unterscheidet und den in
+Kapitel~\ref{sec:datengrundlage} genutzten Merkmalen zugrunde liegt. Erstens die Menge:
+Während ein Badge im normalen Betrieb je Schicht in der Größenordnung von 5 bis 20
+Ereignissen erzeugt (im Mittel rund 12 pro Tag), zielt der Angriff auf 50 bis 200
+Ereignisse pro Tag. Zweitens der zeitliche Abstand: Ein Mensch benötigt zwischen zwei
+Desinfektionen mindestens etwa 30 Sekunden; ein Skript ist an diese Untergrenze nicht
+gebunden und erzeugt, auch aufgrund der höheren Menge, im Mittel deutlich kürzere Abstände.
+Drittens die Verteilung über den Tag: Reale Ereignisse konzentrieren sich auf
+die Schichtzeiten, während ein unbeaufsichtigt laufendes Skript die Ereignisse annähernd
+gleichmäßig über die 24 Stunden eines Tages verteilt. Dieses quantitative Profil wird hier
+einmalig festgelegt; der Generator in Abschnitt~\ref{sec:methodik-generator} setzt es
+lediglich um.
+
+\subsection{Risikoanalyse}
+\label{sec:bedrohung-risiko}
+
+Für die Eintrittswahrscheinlichkeit eines solchen Angriffs sprechen mehrere Faktoren. Der
+Angriff erfordert nur Funkreichweite und ein Standardgerät; besondere Hardware ist nicht
+nötig. Das benötigte Wissen -- die Struktur der Buchungssätze und der offene Schreibzugriff
+-- lässt sich durch Reverse Engineering der Firmware gewinnen. Der in dieser Arbeit
+entwickelte Prototyp (Kapitel~\ref{sec:proof-of-concept}) senkt die Hürde zusätzlich.
+Begünstigt wird der Angriff durch die Rollenverteilung im Protokoll: Der Spender tritt
+ausschließlich als Central auf und sendet selbst keine Advertisements, sodass ein Angreifer
+lediglich dessen Central-Rolle nachbilden muss, um Buchungssätze zu schreiben. Schließlich
+besteht ein unmittelbarer materieller Anreiz, da die zusätzlich gebuchten Ereignisse in
+eine Belohnung münden.
+
+Das Schadenspotenzial ist zweigeteilt. Unmittelbar werden die Belohnungen verfälscht,
+sodass eine betrügende Person unverdiente Vorteile erlangt. Schwerer wiegt jedoch, dass
+dieselben Ereignisse als Kennzahl der Händehygiene-Compliance dienen: Gefälschte Ereignisse
+täuschen eine höhere Compliance vor, als tatsächlich erreicht wird, und untergraben damit
+ein Instrument des Infektionsschutzes und der Patientensicherheit. Verschärfend kommt
+hinzu, dass sich der Angriff grundsätzlich auf beliebig viele Badges anwenden und damit
+skalieren lässt.
+
+Aus der niedrigen Eintrittshürde und dem erheblichen Schadenspotenzial folgt insgesamt ein
+relevantes Risiko, das eine Gegenmaßnahme rechtfertigt. Die Frage nach der
+Verhältnismäßigkeit einer solchen Gegenmaßnahme und dem damit verbundenen Überwachungsdruck
+wird im Rahmen des Datenschutzes erörtert (Abschnitt~\ref{sec:disk-governance}). Die
+vorliegende Risikoanalyse ist dabei bewusst detektorunabhängig. Ob der später entwickelte
+Detektor auch einem Angreifer standhält, der dessen Merkmale kennt, wird in der Evaluation
+gesondert untersucht (Abschnitt~\ref{sec:eval-robustheit}).

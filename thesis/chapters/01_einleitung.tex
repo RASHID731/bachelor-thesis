@@ -1,0 +1,81 @@
+\section{Einleitung}
+\label{sec:einleitung}
+
+\subsection{Motivation}
+\label{sec:einl-motivation}
+
+Händehygiene ist eine der wirksamsten Maßnahmen gegen Infektionen, da sie die
+Übertragung von Krankheitserregern in Krankenhäusern reduziert~\cite{who2009handhygiene}. In der Praxis ist die
+Einhaltung jedoch häufig unzureichend, weshalb verschiedene Ansätze versuchen, das
+Personal zu regelmäßiger Desinfektion zu motivieren. Das Projekt DiSH-O-Klin verfolgt
+einen solchen Ansatz und belohnt Krankenhausmitarbeiter für regelmäßige
+Händedesinfektion. Jeder Desinfektionsvorgang wird über Bluetooth Low Energy (BLE)
+zwischen einem personalisierten Namensschild (Badge) und den Spendern erfasst und
+gezählt. Damit ein solches Belohnungssystem seinen Zweck erfüllt, muss die Zählung der
+Ereignisse vertrauenswürdig sein.
+
+\subsection{Problemstellung}
+\label{sec:einl-problem}
+
+Gerade die Belohnung schafft jedoch einen Anreiz zum Betrug: Wer die Zahl seiner
+Desinfektionsvorgänge künstlich erhöht, erhält eine höhere Belohnung. So könnte ein
+Mitarbeiter beispielsweise ein Spoofing-Skript ausführen, das gefälschte
+Desinfektionsereignisse registriert. Ein einzelnes gefälschtes Ereignis lässt sich auf
+Protokollebene nicht von einem echten unterscheiden; kein einzelner Vorgang ist daher
+für sich überprüfbar. Der gefährlichste Angreifer ist zudem ein Insider~-- die
+legitime, badge-tragende Person selbst. Betrug lässt sich folglich nicht am
+Einzelereignis, sondern nur im Muster der Ereignisse über die Zeit erkennen. Bislang
+besitzt das System keinen Mechanismus, um ehrliches von gefälschtem Verhalten zu
+unterscheiden.
+
+\subsection{Zielsetzung und Forschungsfrage}
+\label{sec:einl-ziel}
+
+Erschwerend kommt hinzu, dass keine gelabelten Daten vorliegen: Pro Ereignis werden
+lediglich der Zeitstempel und die Badge-Kennung gespeichert, und es existieren keine
+bestätigten Betrugsfälle. Klassische überwachte Lernverfahren sind daher nicht
+anwendbar; erforderlich ist ein unüberwachter Ansatz, der allein aus dem Normalverhalten
+lernt. Daraus ergibt sich die leitende Forschungsfrage: \emph{Lässt sich BLE-gebuchter
+Belohnungsbetrug allein aus dem Verhaltensmuster je Badge und Tag erkennen, wenn pro
+Ereignis nur Zeitstempel und Badge-Kennung verfügbar sind und keine Betrugslabels
+existieren?} Zur Beantwortung verfolgt die Arbeit mehrere Teilziele. Zunächst wird der Spoofing-Angriff
+nachgebildet und verstanden~-- auch um daraus Evaluationsdaten zu gewinnen. Anschließend
+wird das BLE-Protokoll so weit analysiert, dass klar ist, welche Daten überhaupt anfallen,
+und die Wahrscheinlichkeit eines solchen Angriffs wird eingeschätzt. Schließlich wird ein
+Detektor entwickelt und anhand konkreter Kennzahlen bewertet; zudem werden
+Verbesserungsmöglichkeiten aufgezeigt.
+Nicht Gegenstand der Arbeit sind die kryptografische Absicherung des Protokolls oder ein
+produktiver Einsatz.
+
+\subsection{Beitrag der Arbeit}
+\label{sec:einl-beitrag}
+
+Die Arbeit leistet zwei Beiträge. Erstens wird ein Angriffsprototyp entwickelt, der auf
+realer Hardware zeigt, dass sich Desinfektionsereignisse tatsächlich fälschen lassen; er
+dient zugleich dazu, synthetische Betrugsdaten für die Evaluation zu erzeugen. Da sich
+der Angriff~-- insbesondere durch einen Insider~-- nicht zuverlässig auf Protokollebene
+verhindern lässt (Kapitel~\ref{sec:proof-of-concept}), ist eine verhaltensbasierte
+Erkennung notwendig. Zweitens wird ein solcher Detektor vorgeschlagen. Dazu werden die
+Ereignisse je Badge und Tag zu verhaltensbasierten Merkmalen zusammengefasst: der
+Gesamtzahl der Vorgänge, dem Median der Zeitabstände zwischen aufeinanderfolgenden
+Vorgängen und der stündlichen Entropie als Maß dafür, wie gleichmäßig die Vorgänge über
+die 24 Stunden eines Tages verteilt sind. Ergänzt wird ein signaltechnisches Merkmal, die
+Streuung der Empfangsfeldstärke (RSSI). Alle Merkmale werden an einen Isolation Forest
+übergeben, der jedes Badge danach bewertet, wie stark es vom Normalverhalten abweicht. Die
+erzielte Erkennungsleistung wird in Kapitel~\ref{sec:evaluation} quantifiziert.
+
+\subsection{Aufbau der Arbeit}
+\label{sec:einl-aufbau}
+
+Die Arbeit ist wie folgt gegliedert. Kapitel~\ref{sec:grundlagen} vermittelt die
+technischen Grundlagen, unter anderem zu BLE und zur Anomalieerkennung.
+Kapitel~\ref{sec:verwandte-arbeiten} ordnet die Arbeit in verwandte Forschung zur
+Betrugserkennung ein. Kapitel~\ref{sec:bedrohungsmodell} entwickelt das Bedrohungsmodell,
+Kapitel~\ref{sec:proof-of-concept} weist den Angriff im Rahmen eines Proof of Concept
+praktisch nach und begründet, warum eine Prävention auf Protokollebene nicht ausreicht.
+Kapitel~\ref{sec:datengrundlage} beschreibt die Datengrundlage,
+Kapitel~\ref{sec:methodik-implementierung} die Methodik und Implementierung des Detektors
+und Kapitel~\ref{sec:evaluation} dessen Evaluation anhand konkreter Kennzahlen.
+Kapitel~\ref{sec:diskussion} diskutiert Erweiterungs- und Verbesserungsmöglichkeiten
+sowie deren datenschutzrechtliche Grenzen, Kapitel~\ref{sec:fazit} fasst die Ergebnisse
+zusammen und gibt einen Ausblick. Ergänzende Materialien finden sich im Anhang.

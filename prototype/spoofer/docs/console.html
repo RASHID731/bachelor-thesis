@@ -1,0 +1,821 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Name Tag Attack Console — Technical Documentation</title>
+<style>
+  :root{
+    --bg:#0b0e14; --panel:#131722; --panel2:#0f1320; --border:#232838;
+    --text:#d7dce5; --muted:#8a93a6; --accent:#5cc8ff; --accent-dim:#2b6f93;
+    --ok:#7ee787; --warn:#ffb454; --danger:#ff5c6c; --violet:#b69cff;
+    --mono:ui-monospace,SFMono-Regular,"SF Mono",Menlo,Consolas,monospace;
+    --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{margin:0;background:radial-gradient(1400px 700px at 75% -8%,#161c2b 0%,var(--bg) 55%);
+       color:var(--text);font-family:var(--sans);font-size:15px;line-height:1.65}
+  .wrap{max-width:1000px;margin:0 auto;padding:0 28px 120px}
+  header.top{border-bottom:1px solid var(--border);padding:40px 0 28px;margin-bottom:8px;position:relative}
+  .eyebrow{font-family:var(--mono);font-size:12px;letter-spacing:.5px;color:var(--accent);text-transform:uppercase}
+  h1{font-size:30px;margin:6px 0 8px;letter-spacing:.2px}
+  .lede{color:var(--muted);font-size:16px;max-width:72ch;margin:0}
+  .meta{margin-top:16px;font-family:var(--mono);font-size:12px;color:var(--muted)}
+  h2{font-size:21px;margin:52px 0 4px;padding-top:14px;border-top:1px solid var(--border);letter-spacing:.2px}
+  h2 .num{color:var(--accent-dim);font-family:var(--mono);font-size:16px;margin-right:10px}
+  h3{font-size:16px;margin:30px 0 6px;color:#bcc4d4;text-transform:uppercase;letter-spacing:.4px}
+  p{max-width:78ch}
+  a{color:var(--accent);text-decoration:none}
+  a:hover{text-decoration:underline}
+  strong{color:#fff}
+  code{font-family:var(--mono);font-size:.86em;background:rgba(92,200,255,.08);color:var(--accent);
+       padding:1px 6px;border-radius:5px;border:1px solid rgba(92,200,255,.14)}
+  .file{color:var(--violet);background:rgba(182,156,255,.08);border-color:rgba(182,156,255,.16)}
+  pre{background:#080b11;border:1px solid var(--border);border-radius:10px;padding:14px 16px;
+      overflow:auto;font-family:var(--mono);font-size:12.5px;line-height:1.6;color:#c7d0e0}
+  pre .c{color:#5b6678}    /* comment */
+  pre .k{color:var(--violet)} /* keyword */
+  pre .s{color:var(--ok)}  /* string */
+  pre .n{color:var(--warn)}/* number/hex */
+  .callout{border:1px solid var(--border);border-radius:10px;padding:14px 18px;margin:18px 0;background:var(--panel)}
+  .callout.warn{border-color:#6b5a26;background:rgba(255,180,84,.06)}
+  .callout.danger{border-color:#6b2630;background:rgba(255,92,108,.06)}
+  .callout.ok{border-color:#2f6b3a;background:rgba(126,231,135,.05)}
+  .callout .tag{font-family:var(--mono);font-size:11px;text-transform:uppercase;letter-spacing:.5px;display:block;margin-bottom:6px}
+  .callout.warn .tag{color:var(--warn)} .callout.danger .tag{color:var(--danger)} .callout.ok .tag{color:var(--ok)}
+  table{border-collapse:collapse;width:100%;margin:16px 0;font-size:13.5px}
+  th,td{text-align:left;padding:9px 12px;border-bottom:1px solid var(--border);vertical-align:top}
+  th{color:var(--muted);font-size:11px;text-transform:uppercase;letter-spacing:.4px;font-weight:600}
+  td code{white-space:nowrap}
+  figure{margin:24px 0;text-align:center}
+  figure svg{max-width:100%;height:auto}
+  figure img{max-width:100%;border:1px solid var(--border);border-radius:12px}
+  figcaption{color:var(--muted);font-size:12.5px;margin-top:10px;font-style:italic}
+  .toc{background:var(--panel);border:1px solid var(--border);border-radius:12px;padding:18px 24px;margin:24px 0}
+  .toc ol{margin:6px 0 0;padding-left:22px;columns:2;column-gap:36px}
+  .toc li{margin:3px 0;break-inside:avoid}
+  .toc a{color:var(--text)}
+  /* byte grid */
+  .bytes{display:flex;flex-wrap:wrap;gap:4px;margin:14px 0;font-family:var(--mono);font-size:11px}
+  .byte{border:1px solid var(--border);border-radius:6px;padding:6px 4px;min-width:54px;text-align:center;background:var(--panel2)}
+  .byte .i{color:#4d566b;font-size:9px;display:block}
+  .byte .v{display:block;font-size:13px;margin:2px 0}
+  .byte .lbl{color:var(--muted);font-size:9.5px;display:block}
+  .byte.cmd{border-color:var(--violet)} .byte.cmd .v{color:var(--violet)}
+  .byte.id{border-color:var(--accent-dim)} .byte.id .v{color:var(--accent)}
+  .byte.ver{border-color:#6b5a26} .byte.ver .v{color:var(--warn)}
+  .byte.misc .v{color:var(--muted)}
+  .legend{font-size:12px;color:var(--muted);display:flex;gap:18px;flex-wrap:wrap;margin-top:6px}
+  .swatch{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:middle;border:1px solid}
+  hr{border:0;border-top:1px solid var(--border);margin:0}
+  .pill{font-family:var(--mono);font-size:11px;padding:2px 8px;border-radius:6px;border:1px solid var(--accent-dim);color:var(--accent);background:rgba(92,200,255,.07)}
+  footer{margin-top:60px;padding-top:20px;border-top:1px solid var(--border);color:var(--muted);font-size:12.5px}
+  /* ---- bilingual EN/DE toggle ---- */
+  html[data-lang="en"] [lang="de"]{display:none}
+  html[data-lang="de"] [lang="en"]{display:none}
+  .langtoggle{position:absolute;top:40px;right:0;display:inline-flex;border:1px solid var(--border);border-radius:8px;overflow:hidden;font-family:var(--mono)}
+  .langtoggle button{appearance:none;-webkit-appearance:none;background:transparent;color:var(--muted);border:0;padding:6px 13px;cursor:pointer;font:inherit;font-size:12px;letter-spacing:.5px}
+  .langtoggle button+button{border-left:1px solid var(--border)}
+  .langtoggle button:hover{color:var(--text)}
+  .langtoggle button.active{background:rgba(92,200,255,.12);color:var(--accent)}
+  @media(max-width:560px){.langtoggle{position:static;margin-bottom:16px}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="langtoggle" role="group" aria-label="Language / Sprache">
+    <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+    <button type="button" data-set-lang="de" aria-pressed="false">DE</button>
+  </div>
+  <div class="eyebrow" lang="en">Bachelor thesis · DiSH-O-Klin · Proof of Concept</div>
+  <div class="eyebrow" lang="de">Bachelorarbeit · DiSH-O-Klin · Proof of Concept</div>
+  <h1><span lang="en">Name Tag Attack Console</span><span lang="de">Name-Tag-Angriffskonsole</span></h1>
+  <p class="lede" lang="en">A local web application that drives a real DiSH-O-Klin nurse badge over Bluetooth Low
+  Energy to <strong>forge hand-sanitisation events on demand</strong>. It is the attack-simulation
+  instrument of the thesis: it demonstrates that a spoofed event is indistinguishable from a genuine
+  one at the protocol level, and it generates the adversarial data the Isolation-Forest detector is
+  evaluated against.</p>
+  <p class="lede" lang="de">Eine lokale Webanwendung, die ein echtes DiSH-O-Klin-Pflegekräfte-Namensschild über
+  Bluetooth Low Energy ansteuert, um <strong>auf Knopfdruck Händedesinfektions-Ereignisse zu
+  fälschen</strong>. Sie ist das Angriffssimulations-Instrument der Arbeit: Sie zeigt, dass ein
+  gefälschtes Ereignis auf Protokollebene nicht von einem echten zu unterscheiden ist, und erzeugt die
+  gegnerischen Daten, an denen der Isolation-Forest-Detektor evaluiert wird.</p>
+  <div class="meta" lang="en">Target firmware: DiSH-O-Klin Name Tag (Logic Way GmbH, nRF52832) · Host: macOS + Python/Bleak · Document: technical reference</div>
+  <div class="meta" lang="de">Ziel-Firmware: DiSH-O-Klin Name Tag (Logic Way GmbH, nRF52832) · Host: macOS + Python/Bleak · Dokument: technische Referenz</div>
+</header>
+
+<nav class="toc">
+  <strong><span lang="en">Contents</span><span lang="de">Inhalt</span></strong>
+  <ol>
+    <li><a href="#role"><span lang="en">Role in the thesis</span><span lang="de">Rolle in der Arbeit</span></a></li>
+    <li><a href="#arch"><span lang="en">System architecture</span><span lang="de">Systemarchitektur</span></a></li>
+    <li><a href="#target"><span lang="en">The target: firmware &amp; BLE protocol</span><span lang="de">Das Ziel: Firmware &amp; BLE-Protokoll</span></a></li>
+    <li><a href="#frame"><span lang="en">The booking record (byte layout)</span><span lang="de">Der Buchungsdatensatz (Byte-Layout)</span></a></li>
+    <li><a href="#ops"><span lang="en">The four operations</span><span lang="de">Die vier Operationen</span></a></li>
+    <li><a href="#lock"><span lang="en">Key finding: the ~31&nbsp;s lock</span><span lang="de">Zentrale Erkenntnis: die ~31-s-Sperre</span></a></li>
+    <li><a href="#eng"><span lang="en">Engineering details</span><span lang="de">Technische Details</span></a></li>
+    <li><a href="#ui"><span lang="en">UI walkthrough</span><span lang="de">UI-Rundgang</span></a></li>
+    <li><a href="#run"><span lang="en">Running it</span><span lang="de">Ausführung</span></a></li>
+    <li><a href="#files"><span lang="en">Codebase manifest</span><span lang="de">Codebasis-Übersicht</span></a></li>
+  </ol>
+</nav>
+
+<!-- ============================================================= -->
+<h2 id="role"><span class="num">1</span><span lang="en">Role in the thesis</span><span lang="de">Rolle in der Arbeit</span></h2>
+<p lang="en">DiSH-O-Klin rewards nurses for hand sanitisations. A badge logs an event when a soap dispenser
+connects to it over BLE and writes a <em>booking record</em>. The fraud premise: a spoofed write is
+byte-for-byte identical to a genuine one, so fraud is only detectable in the <strong>pattern of events
+over time</strong> (daily count, median gap, hourly entropy), never in a single event.</p>
+<p lang="de">DiSH-O-Klin belohnt Pflegekräfte für Händedesinfektionen. Ein Namensschild protokolliert ein
+Ereignis, wenn sich ein Seifenspender über BLE mit ihm verbindet und einen <em>Buchungsdatensatz</em>
+schreibt. Die Betrugsprämisse: Ein gefälschter Schreibvorgang ist Byte für Byte identisch mit einem
+echten, sodass Betrug nur im <strong>zeitlichen Muster der Ereignisse</strong> erkennbar ist (Tageszahl,
+Median-Abstand, stündliche Entropie), niemals in einem einzelnen Ereignis.</p>
+<p lang="en">The console is the tool that makes that premise concrete. It plays the role of the dispenser: it
+connects to a badge and writes the same records a real dispenser would. Three things follow from this:</p>
+<p lang="de">Die Konsole ist das Werkzeug, das diese Prämisse konkret macht. Sie übernimmt die Rolle des
+Spenders: Sie verbindet sich mit einem Namensschild und schreibt dieselben Datensätze, die ein echter
+Spender schreiben würde. Daraus folgen drei Dinge:</p>
+<table>
+  <thead>
+    <tr lang="en"><th>Thesis need</th><th>What the console provides</th></tr>
+    <tr lang="de"><th>Anforderung der Arbeit</th><th>Was die Konsole bereitstellt</th></tr>
+  </thead>
+  <tbody>
+    <tr lang="en"><td>Attack simulation</td><td>One-click and timed booking writes that the badge accepts as real events.</td></tr>
+    <tr lang="de"><td>Angriffssimulation</td><td>Buchungs-Schreibvorgänge per Klick oder zeitgesteuert, die das Namensschild als echte Ereignisse akzeptiert.</td></tr>
+    <tr lang="en"><td>Proof the attack is real</td><td>Live confirmation that an <em>unauthenticated</em> central can log records, plus an in-band <em>Verify</em> that drains the badge and counts what actually landed.</td></tr>
+    <tr lang="de"><td>Nachweis, dass der Angriff real ist</td><td>Live-Bestätigung, dass ein <em>nicht authentifizierter</em> Central Datensätze protokollieren kann, plus ein In-Band-<em>Verify</em>, das das Namensschild leert und zählt, was tatsächlich angekommen ist.</td></tr>
+    <tr lang="en"><td>Protocol understanding</td><td>Each control maps directly to a firmware command and the data it carries — exactly what data is available per event.</td></tr>
+    <tr lang="de"><td>Protokollverständnis</td><td>Jedes Bedienelement entspricht direkt einem Firmware-Befehl und den darin transportierten Daten — genau die Daten, die pro Ereignis verfügbar sind.</td></tr>
+  </tbody>
+</table>
+
+<!-- ============================================================= -->
+<h2 id="arch"><span class="num">2</span><span lang="en">System architecture</span><span lang="de">Systemarchitektur</span></h2>
+<p lang="en">The console is a thin, single-user local web app. The browser holds only presentation; all
+Bluetooth work happens host-side in Python, because raw GATT access to a vendor characteristic needs
+a native BLE stack (macOS CoreBluetooth via the <code>bleak</code> library). The two talk over plain
+HTTP plus a Server-Sent-Events stream for the live console log.</p>
+<p lang="de">Die Konsole ist eine schlanke, lokale Webanwendung für einen einzelnen Nutzer. Der Browser hält
+nur die Darstellung; die gesamte Bluetooth-Arbeit erfolgt host-seitig in Python, denn der rohe
+GATT-Zugriff auf eine Hersteller-Charakteristik benötigt einen nativen BLE-Stack (macOS CoreBluetooth
+über die Bibliothek <code>bleak</code>). Beide kommunizieren über schlichtes HTTP plus einen
+Server-Sent-Events-Stream für das Live-Konsolenprotokoll.</p>
+
+<figure>
+<svg viewBox="0 0 920 300" font-family="var(--mono)" font-size="12">
+  <defs>
+    <marker id="ar" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 z" fill="#5cc8ff"/>
+    </marker>
+    <marker id="arw" markerWidth="9" markerHeight="9" refX="7" refY="4.5" orient="auto">
+      <path d="M0,0 L9,4.5 L0,9 z" fill="#ffb454"/>
+    </marker>
+  </defs>
+  <!-- boxes -->
+  <g>
+    <rect x="10" y="90" width="180" height="120" rx="10" fill="#131722" stroke="#232838"/>
+    <text x="100" y="118" fill="#d7dce5" text-anchor="middle" font-size="13">Browser UI</text>
+    <text x="100" y="142" fill="#8a93a6" text-anchor="middle">index.html</text>
+    <text x="100" y="160" fill="#8a93a6" text-anchor="middle">app.js · style.css</text>
+    <text x="100" y="188" fill="#7ee787" text-anchor="middle" font-size="10.5">fetch + EventSource</text>
+  </g>
+  <g>
+    <rect x="270" y="60" width="210" height="180" rx="10" fill="#131722" stroke="#232838"/>
+    <text x="375" y="86" fill="#d7dce5" text-anchor="middle" font-size="13">FastAPI backend</text>
+    <text x="375" y="108" fill="#8a93a6" text-anchor="middle">app.py — routes, SSE</text>
+    <line x1="288" y1="122" x2="462" y2="122" stroke="#232838"/>
+    <text x="375" y="142" fill="#d7dce5" text-anchor="middle" font-size="13">engine.py</text>
+    <text x="375" y="162" fill="#8a93a6" text-anchor="middle">job manager (1 at a time)</text>
+    <text x="375" y="180" fill="#8a93a6" text-anchor="middle">event bus · asyncio.Lock</text>
+    <text x="375" y="206" fill="#8a93a6" text-anchor="middle">run_coordinated / run_verify</text>
+    <text x="375" y="224" fill="#8a93a6" text-anchor="middle">run_reset_counters</text>
+  </g>
+  <g>
+    <rect x="560" y="90" width="170" height="120" rx="10" fill="#131722" stroke="#232838"/>
+    <text x="645" y="118" fill="#d7dce5" text-anchor="middle" font-size="13">nametag_lib.py</text>
+    <text x="645" y="142" fill="#8a93a6" text-anchor="middle">protocol + Bleak</text>
+    <text x="645" y="160" fill="#8a93a6" text-anchor="middle">scan · frames · classify</text>
+    <text x="645" y="188" fill="#b69cff" text-anchor="middle" font-size="10.5">CoreBluetooth</text>
+  </g>
+  <g>
+    <rect x="800" y="90" width="110" height="120" rx="10" fill="#0f1320" stroke="#6b2630"/>
+    <text x="855" y="120" fill="#ffd2d7" text-anchor="middle" font-size="13">Name Tag</text>
+    <text x="855" y="142" fill="#8a93a6" text-anchor="middle">badge</text>
+    <text x="855" y="160" fill="#8a93a6" text-anchor="middle">nRF52832</text>
+    <text x="855" y="188" fill="#ff5c6c" text-anchor="middle" font-size="10.5">firmware</text>
+  </g>
+  <!-- arrows -->
+  <line x1="192" y1="135" x2="266" y2="135" stroke="#5cc8ff" marker-end="url(#ar)"/>
+  <line x1="266" y1="165" x2="192" y2="165" stroke="#5cc8ff" marker-end="url(#ar)"/>
+  <text x="229" y="126" fill="#8a93a6" text-anchor="middle" font-size="10">POST</text>
+  <text x="229" y="182" fill="#8a93a6" text-anchor="middle" font-size="10">SSE</text>
+  <line x1="482" y1="150" x2="556" y2="150" stroke="#5cc8ff" marker-end="url(#ar)"/>
+  <line x1="732" y1="150" x2="796" y2="150" stroke="#ffb454" marker-end="url(#arw)"/>
+  <line x1="796" y1="170" x2="732" y2="170" stroke="#ffb454" marker-end="url(#arw)"/>
+  <text x="764" y="142" fill="#ffb454" text-anchor="middle" font-size="10">GATT</text>
+  <text x="764" y="186" fill="#ffb454" text-anchor="middle" font-size="10">BLE</text>
+  <text x="460" y="285" fill="#5b6678" text-anchor="middle" font-size="11">HTTP / localhost:8000</text>
+  <text x="810" y="285" fill="#5b6678" text-anchor="middle" font-size="11">Bluetooth Low Energy</text>
+</svg>
+<figcaption lang="en">Figure 1 — Layered architecture. Presentation in the browser; all BLE serialized host-side
+in one asyncio event loop. A single global lock guarantees only one radio operation runs at a time.</figcaption>
+<figcaption lang="de">Abbildung 1 — Geschichtete Architektur. Darstellung im Browser; alle BLE-Vorgänge host-seitig
+in einer einzigen asyncio-Event-Loop serialisiert. Ein einziger globaler Lock garantiert, dass immer nur
+eine Funkoperation gleichzeitig läuft.</figcaption>
+</figure>
+
+<p lang="en">Design constraints worth noting for the write-up:</p>
+<p lang="de">Erwähnenswerte Designeinschränkungen für die Ausarbeitung:</p>
+<ul>
+  <li lang="en"><strong>Single worker, single event loop.</strong> Bleak's CoreBluetooth backend needs one
+  asyncio loop; the server runs one uvicorn worker.</li>
+  <li lang="de"><strong>Ein Worker, eine Event-Loop.</strong> Das CoreBluetooth-Backend von Bleak benötigt eine
+  einzige asyncio-Loop; der Server läuft mit einem einzigen uvicorn-Worker.</li>
+  <li lang="en"><strong>One job at a time.</strong> There is a single Bluetooth radio, so every attack/verify
+  runs as one cancellable <code>asyncio.Task</code> behind a global lock; a second request returns
+  HTTP&nbsp;409.</li>
+  <li lang="de"><strong>Ein Job zur Zeit.</strong> Es gibt nur ein Bluetooth-Funkmodul, daher läuft jeder
+  Angriff/Verify als ein abbrechbarer <code>asyncio.Task</code> hinter einem globalen Lock; eine zweite
+  Anfrage liefert HTTP&nbsp;409.</li>
+  <li lang="en"><strong>Live feedback.</strong> Each runner pushes structured events
+  (<code>log</code>, <code>progress</code>, <code>done</code>, <code>error</code>, <code>stopped</code>)
+  to a broadcast bus that the SSE endpoint streams to the console pane.</li>
+  <li lang="de"><strong>Live-Rückmeldung.</strong> Jeder Runner schiebt strukturierte Events
+  (<code>log</code>, <code>progress</code>, <code>done</code>, <code>error</code>, <code>stopped</code>)
+  auf einen Broadcast-Bus, den der SSE-Endpunkt an das Konsolenfenster streamt.</li>
+</ul>
+
+<pre><span class="c"># engine.py — every runner pushes structured events onto a broadcast bus</span>
+<span class="k">def</span> emit(type_, **kw):
+    bus.publish({<span class="s">"type"</span>: type_, <span class="s">"ts"</span>: nt.ts(), **kw})
+
+<span class="c"># app.py — the SSE endpoint streams them to the browser</span>
+<span class="k">async def</span> gen():
+    q = bus.subscribe()
+    <span class="k">while</span> <span class="k">True</span>:
+        ev = <span class="k">await</span> asyncio.wait_for(q.get(), timeout=15.0)
+        <span class="k">yield</span> <span class="s">f"data: {json.dumps(ev)}\n\n"</span>
+
+<span class="c">// app.js — one EventSource feeds the live console pane</span>
+<span class="k">new</span> EventSource(<span class="s">"/api/events"</span>).onmessage = e =&gt; handleEvent(JSON.parse(e.data));</pre>
+
+<!-- ============================================================= -->
+<h2 id="target"><span class="num">3</span><span lang="en">The target: firmware &amp; BLE protocol</span><span lang="de">Das Ziel: Firmware &amp; BLE-Protokoll</span></h2>
+<p lang="en">The console targets the <strong>Name Tag application firmware</strong> shipped in the project source
+tree, principally the BLE service handler
+<span class="file">applications/name_tag/services/ble_svc_name_tag.c</span>. The badge exposes one
+vendor GATT service with one write and one read characteristic:</p>
+<p lang="de">Die Konsole zielt auf die <strong>Name-Tag-Anwendungsfirmware</strong> im Projekt-Quellbaum,
+hauptsächlich den BLE-Service-Handler
+<span class="file">applications/name_tag/services/ble_svc_name_tag.c</span>. Das Namensschild stellt einen
+Hersteller-GATT-Service mit je einer Schreib- und Lese-Charakteristik bereit:</p>
+
+<table>
+  <thead>
+    <tr lang="en"><th>GATT object</th><th>128-bit UUID</th><th>Properties</th><th>Purpose</th></tr>
+    <tr lang="de"><th>GATT-Objekt</th><th>128-Bit-UUID</th><th>Eigenschaften</th><th>Zweck</th></tr>
+  </thead>
+  <tbody>
+    <tr lang="en"><td>Service</td><td><code>0000abcd-1212-efde-1523-785fef13d123</code></td><td>primary</td><td>Logic Way Name Tag service</td></tr>
+    <tr lang="de"><td>Service</td><td><code>0000abcd-1212-efde-1523-785fef13d123</code></td><td>primary</td><td>Logic-Way-Name-Tag-Service</td></tr>
+    <tr lang="en"><td>Write char <code>0xBEEF</code></td><td><code>0000beef-…</code></td><td><strong>write, open</strong></td><td>command channel (every operation writes here)</td></tr>
+    <tr lang="de"><td>Schreib-Char. <code>0xBEEF</code></td><td><code>0000beef-…</code></td><td><strong>write, open</strong></td><td>Befehlskanal (jede Operation schreibt hierher)</td></tr>
+    <tr lang="en"><td>Read char <code>0xFEEB</code></td><td><code>0000feeb-…</code></td><td>read</td><td>response buffer (<code>tx_buf</code>) for record read-back</td></tr>
+    <tr lang="de"><td>Lese-Char. <code>0xFEEB</code></td><td><code>0000feeb-…</code></td><td>read</td><td>Antwortpuffer (<code>tx_buf</code>) für das Zurücklesen von Datensätzen</td></tr>
+  </tbody>
+</table>
+
+<div class="callout danger">
+  <span class="tag"><span lang="en">Core vulnerability</span><span lang="de">Kernschwachstelle</span></span>
+  <span lang="en">The write characteristic is declared with <strong>open security — no pairing, no encryption</strong>.
+  The firmware author even flags it. Any BLE central can therefore connect and write booking records
+  unauthenticated. This is the single fact that makes the whole spoofing attack possible.</span>
+  <span lang="de">Die Schreib-Charakteristik ist mit <strong>offener Sicherheit deklariert — kein Pairing, keine
+  Verschlüsselung</strong>. Der Firmware-Autor weist sogar selbst darauf hin. Jeder BLE-Central kann sich
+  daher verbinden und Buchungsdatensätze unauthentifiziert schreiben. Das ist die eine Tatsache, die den
+  gesamten Spoofing-Angriff möglich macht.</span>
+  <pre style="margin-top:10px"><span class="c">// ble_svc_name_tag.c · ble_nts_name_tag_char_add()</span>
+<span class="c">// TODO: Open mode only for testing. The final product will need encryption.</span>
+BLE_GAP_CONN_SEC_MODE_SET_NO_ACCESS(&attr_md.read_perm);
+BLE_GAP_CONN_SEC_MODE_SET_OPEN(&attr_md.write_perm);   <span class="c">// &lt;- no auth</span></pre>
+</div>
+
+<h3><span lang="en">Command set</span><span lang="de">Befehlssatz</span></h3>
+<p lang="en">Every write to <code>0xBEEF</code> is dispatched by <code>on_write()</code> on its first byte. The
+console uses four of them.</p>
+<p lang="de">Jeder Schreibvorgang auf <code>0xBEEF</code> wird von <code>on_write()</code> anhand seines ersten
+Bytes verteilt. Die Konsole nutzt vier davon.</p>
+<table>
+  <thead>
+    <tr lang="en"><th>Byte</th><th>Command</th><th>Effect on the badge</th><th>Used by console</th></tr>
+    <tr lang="de"><th>Byte</th><th>Befehl</th><th>Wirkung auf das Namensschild</th><th>Von Konsole genutzt</th></tr>
+  </thead>
+  <tbody>
+    <tr lang="en"><td><code>0xA1</code></td><td>CMD_WR_BOOKING_RECORD</td><td>store a full booking record, increment the on-screen counter, start the smiley, arm the ~31&nbsp;s lock</td><td><span class="pill">Single / Coordinated</span></td></tr>
+    <tr lang="de"><td><code>0xA1</code></td><td>CMD_WR_BOOKING_RECORD</td><td>speichert einen vollständigen Buchungsdatensatz, erhöht den Zähler auf dem Display, startet den Smiley, aktiviert die ~31&nbsp;s-Sperre</td><td><span class="pill">Single / Coordinated</span></td></tr>
+    <tr lang="en"><td><code>0xA2</code></td><td>CMD_RD_BOOKING_RECORD</td><td>copy the oldest queued record into <code>tx_buf</code> (read it back on <code>0xFEEB</code>)</td><td><span class="pill">Verify</span></td></tr>
+    <tr lang="de"><td><code>0xA2</code></td><td>CMD_RD_BOOKING_RECORD</td><td>kopiert den ältesten eingereihten Datensatz in <code>tx_buf</code> (Zurücklesen über <code>0xFEEB</code>)</td><td><span class="pill">Verify</span></td></tr>
+    <tr lang="en"><td><code>0xA3</code></td><td>CMD_DEL_BOOKING_RECORD</td><td>pop the oldest record, load the next into <code>tx_buf</code></td><td><span class="pill">Verify</span></td></tr>
+    <tr lang="de"><td><code>0xA3</code></td><td>CMD_DEL_BOOKING_RECORD</td><td>entfernt den ältesten Datensatz, lädt den nächsten in <code>tx_buf</code></td><td><span class="pill">Verify</span></td></tr>
+    <tr lang="en"><td><code>0xB2</code></td><td>CMD_RESET_COUNTERS <code>be ef</code></td><td>clear the on-screen day/week/month counters</td><td><span class="pill">Reset counter</span></td></tr>
+    <tr lang="de"><td><code>0xB2</code></td><td>CMD_RESET_COUNTERS <code>be ef</code></td><td>löscht die Tages-/Wochen-/Monatszähler auf dem Display</td><td><span class="pill">Reset counter</span></td></tr>
+  </tbody>
+</table>
+
+<pre><span class="c"># nametag_lib.py — the command channel, one source of truth for the protocol</span>
+CMD_NEW_BOOKING    = <span class="n">0xA1</span>   <span class="c"># log a booking record   (Single / Coordinated)</span>
+CMD_RD_BOOKING     = <span class="n">0xA2</span>   <span class="c"># load oldest record into tx_buf</span>
+CMD_DEL_BOOKING    = <span class="n">0xA3</span>   <span class="c"># pop oldest, load the next</span>
+CMD_RESET_COUNTERS = <span class="n">0xB2</span>   <span class="c"># clear the on-screen counters</span>
+CHR_WRITE = <span class="s">"0000beef-1212-efde-1523-785fef13d123"</span>   <span class="c"># every op writes here</span>
+RESET_COUNTERS_FRAME = bytes([CMD_RESET_COUNTERS, <span class="n">0xBE</span>, <span class="n">0xEF</span>])   <span class="c"># guarded</span></pre>
+
+<pre><span class="c">// ble_svc_name_tag.c — on_write() routes each write to 0xBEEF on its first byte</span>
+sd_ble_gatts_value_get(..., &amp;value);                  <span class="c">// rx_buf = the bytes written</span>
+<span class="k">if</span> (rx_buf[0] == CMD_WR_BOOKING_RECORD) { ... }       <span class="c">// 0xA1  store a record</span>
+<span class="k">if</span> (rx_buf[0] == CMD_RD_BOOKING_RECORD)  { ... }       <span class="c">// 0xA2  load head into tx_buf</span>
+<span class="k">if</span> (rx_buf[0] == CMD_DEL_BOOKING_RECORD) { ... }       <span class="c">// 0xA3  pop head</span>
+<span class="k">if</span> (rx_buf[0] == CMD_RESET_COUNTERS)                   <span class="c">// 0xB2</span>
+    <span class="k">if</span> (rx_buf[1]==0xbe &amp;&amp; rx_buf[2]==0xef) g_drv_counter_clear_counters();</pre>
+
+<!-- ============================================================= -->
+<h2 id="frame"><span class="num">4</span><span lang="en">The booking record (byte layout)</span><span lang="de">Der Buchungsdatensatz (Byte-Layout)</span></h2>
+<p lang="en">A booking write is a <strong>21-byte frame</strong>. The console builds it in
+<code>build_booking_frame()</code> to be <em>byte-for-byte identical</em> to what the real soap
+dispenser emits (<span class="file">applications/soap_dispenser/soap_dispenser.c</span>, the
+<code>sendbuf[]</code> construction). The default dispenser id is the recognisable marker
+<code>deadbeefdeadbeef</code> so injected records are easy to find again.</p>
+<p lang="de">Ein Buchungs-Schreibvorgang ist ein <strong>21-Byte-Frame</strong>. Die Konsole baut ihn in
+<code>build_booking_frame()</code> <em>Byte für Byte identisch</em> zu dem auf, was der echte
+Seifenspender aussendet (<span class="file">applications/soap_dispenser/soap_dispenser.c</span>, die
+<code>sendbuf[]</code>-Konstruktion). Die Standard-Spender-ID ist die wiedererkennbare Markierung
+<code>deadbeefdeadbeef</code>, damit eingeschleuste Datensätze leicht wiederzufinden sind.</p>
+
+<div class="bytes">
+  <div class="byte cmd"><span class="i">0</span><span class="v">A1</span><span class="lbl">CMD</span></div>
+  <div class="byte id"><span class="i">1‑8</span><span class="v">de ad … ef</span><span class="lbl"><span lang="en">dispenser id</span><span lang="de">Spender-ID</span></span></div>
+  <div class="byte misc"><span class="i">9</span><span class="v">64</span><span class="lbl"><span lang="en">batt %</span><span lang="de">Akku %</span></span></div>
+  <div class="byte misc"><span class="i">10‑11</span><span class="v">00 00</span><span class="lbl"><span lang="en">cfg ver</span><span lang="de">Konf.-Ver.</span></span></div>
+  <div class="byte ver"><span class="i">12</span><span class="v">01</span><span class="lbl">v.major</span></div>
+  <div class="byte ver"><span class="i">13</span><span class="v">01</span><span class="lbl">v.minor</span></div>
+  <div class="byte ver"><span class="i">14‑15</span><span class="v">04 21</span><span class="lbl"><span lang="en">build 1057</span><span lang="de">Build 1057</span></span></div>
+  <div class="byte misc"><span class="i">16</span><span class="v">00</span><span class="lbl">status</span></div>
+  <div class="byte misc"><span class="i">17‑18</span><span class="v">0b b8</span><span class="lbl"><span lang="en">batt mV</span><span lang="de">Akku mV</span></span></div>
+  <div class="byte misc"><span class="i">19‑20</span><span class="v">00 00</span><span class="lbl"><span lang="en">anon cnt</span><span lang="de">Anon.-Zähler</span></span></div>
+</div>
+<div class="legend">
+  <span><span class="swatch" style="background:rgba(182,156,255,.25);border-color:var(--violet)"></span><span lang="en">command</span><span lang="de">Befehl</span></span>
+  <span><span class="swatch" style="background:rgba(92,200,255,.2);border-color:var(--accent-dim)"></span><span lang="en">dispenser identity</span><span lang="de">Spender-Identität</span></span>
+  <span><span class="swatch" style="background:rgba(255,180,84,.18);border-color:#6b5a26"></span><span lang="en">firmware version (gates the extended fields)</span><span lang="de">Firmware-Version (schaltet die erweiterten Felder frei)</span></span>
+  <span><span class="swatch" style="background:#0f1320;border-color:var(--border)"></span><span lang="en">telemetry</span><span lang="de">Telemetrie</span></span>
+</div>
+<p lang="en">Full default frame: <code>a1 de ad be ef de ad be ef 64 00 00 01 01 04 21 00 0b b8 00 00</code>.</p>
+<p lang="de">Vollständiger Standard-Frame: <code>a1 de ad be ef de ad be ef 64 00 00 01 01 04 21 00 0b b8 00 00</code>.</p>
+<p lang="en">Why does the frame announce firmware build <strong>1057</strong>? Because the badge reads the
+dispenser's build number — bytes 14–15 of the write — and uses it to decide <em>how much of the record
+to parse</em>. Dispensers older than build 542 sent a shorter record that stopped at byte 16; only
+newer builds append the trailing battery-voltage and anonymous-count fields. By declaring build 1057
+(&gt; 542) the frame tells the badge to read the full 21 bytes — battery voltage (17–18) and anonymous
+count (19–20) included. It is a backward-compatibility gate in the firmware:</p>
+<p lang="de">Warum gibt der Frame Firmware-Build <strong>1057</strong> an? Weil das Namensschild die Build-Nummer
+des Spenders liest — Bytes 14–15 des Schreibvorgangs — und damit entscheidet, <em>wie viel des
+Datensatzes es parst</em>. Spender älter als Build 542 sendeten einen kürzeren Datensatz, der bei Byte 16
+endete; nur neuere Builds hängen die abschließenden Felder für Batteriespannung und Anonym-Zähler an.
+Indem der Frame Build 1057 (&gt; 542) angibt, weist er das Namensschild an, alle 21 Bytes zu lesen —
+Batteriespannung (17–18) und Anonym-Zähler (19–20) eingeschlossen. Es ist ein Abwärtskompatibilitäts-Gate
+in der Firmware:</p>
+<pre><span class="c">// ble_svc_name_tag.c — the trailing fields are parsed only for newer dispenser builds</span>
+uint16_t version_build = (rx_buf[14] &lt;&lt; 8) | rx_buf[15];        <span class="c">// = 1057 in our frame</span>
+<span class="k">if</span> (version_build &gt; 542) {                                      <span class="c">// our frame clears the gate</span>
+    record_buf.dispenser_batt_voltage_mv[0]     = rx_buf[17];
+    record_buf.dispenser_batt_voltage_mv[1]     = rx_buf[18];
+    record_buf.dispenser_anon_bookings_count[0] = rx_buf[19];
+    record_buf.dispenser_anon_bookings_count[1] = rx_buf[20];
+}</pre>
+
+<pre><span class="c"># nametag_lib.py — build the 21-byte frame, byte-for-byte the dispenser's</span>
+<span class="k">def</span> build_booking_frame(dispenser_id, batt_percent=100, config_version=0,
+                        status=0, batt_mv=3000, anon_count=0):
+    buf = bytearray(21)
+    buf[0]   = CMD_NEW_BOOKING                  <span class="c"># 0xA1</span>
+    buf[1:9] = dispenser_id                     <span class="c"># 8-byte id (default deadbeefdeadbeef)</span>
+    buf[9]   = batt_percent &amp; 0xFF
+    buf[10]  = (config_version &gt;&gt; 8) &amp; 0xFF
+    buf[11]  =  config_version &amp; 0xFF
+    buf[12]  = VERSION_MAJOR                     <span class="c"># 1</span>
+    buf[13]  = VERSION_MINOR                     <span class="c"># 1</span>
+    buf[14]  = (VERSION_BUILD &gt;&gt; 8) &amp; 0xFF        <span class="c"># build 1057 -&gt; 0x04 0x21</span>
+    buf[15]  =  VERSION_BUILD &amp; 0xFF
+    buf[16]  = status &amp; 0xFF
+    buf[17]  = (batt_mv &gt;&gt; 8) &amp; 0xFF
+    buf[18]  =  batt_mv &amp; 0xFF
+    buf[19]  = (anon_count &gt;&gt; 8) &amp; 0xFF
+    buf[20]  =  anon_count &amp; 0xFF
+    <span class="k">return</span> bytes(buf)</pre>
+
+<p lang="en">The genuine soap dispenser assembles the very same bytes — the console mirrors it field for field,
+which is exactly why a forged event is indistinguishable from a real one
+(<span class="file">soap_dispenser.c</span>):</p>
+<p lang="de">Der echte Seifenspender setzt genau dieselben Bytes zusammen — die Konsole spiegelt ihn Feld für
+Feld wider, was exakt der Grund ist, warum ein gefälschtes Ereignis nicht von einem echten zu
+unterscheiden ist (<span class="file">soap_dispenser.c</span>):</p>
+<pre><span class="c">// soap_dispenser.c — the real dispenser's 21-byte frame (sendbuf)</span>
+sendbuf[0]  = CMD_NEW_BOOKING;                                  <span class="c">// 0xA1</span>
+sendbuf[1]  = device_id_low &gt;&gt; 24;  <span class="c">/* … */</span>  sendbuf[8] = device_id_high;   <span class="c">// 8-byte id</span>
+sendbuf[9]  = battery_level_in_percent(batt_voltage_mv);
+sendbuf[10] = (config_version &amp; 0xFF00) &gt;&gt; 8;   sendbuf[11] = config_version &amp; 0x00FF;
+sendbuf[12] = VERSION_MAJOR;   sendbuf[13] = VERSION_MINOR;
+sendbuf[14] = (VERSION_BUILD &amp; 0xFF00) &gt;&gt; 8;    sendbuf[15] = VERSION_BUILD &amp; 0x00FF;
+sendbuf[16] = status;
+sendbuf[17] = (batt_voltage_mv &amp; 0xFF00) &gt;&gt; 8;  sendbuf[18] = batt_voltage_mv &amp; 0x00FF;
+sendbuf[19] = (anon_bookings_cnt &amp; 0xFF00) &gt;&gt; 8; sendbuf[20] = anon_bookings_cnt &amp; 0x00FF;</pre>
+
+<h3><span lang="en">What the badge stores, and reads back</span><span lang="de">Was das Namensschild speichert und zurückliest</span></h3>
+<p lang="en">On a successful <code>0xA1</code> the badge appends a <code>booking_record_t</code> to its flash
+queue, stamping its <strong>own RTC timestamp</strong> — the host never supplies the time. Its fields
+mirror the frame one-to-one:</p>
+<p lang="de">Bei einem erfolgreichen <code>0xA1</code> hängt das Namensschild einen <code>booking_record_t</code>
+an seine Flash-Warteschlange an und versieht ihn mit seinem <strong>eigenen RTC-Zeitstempel</strong> —
+der Host liefert die Zeit nie. Seine Felder spiegeln den Frame eins zu eins wider:</p>
+<pre><span class="c">// drv_booking_data.h — the stored record</span>
+<span class="k">typedef struct</span> {
+    uint8_t timestamp[4];                     <span class="c">// from the badge's RTC, not the host</span>
+    uint8_t dispenser_id[8];                  <span class="c">// frame bytes 1–8</span>
+    uint8_t dispenser_batt_lvl[1];            <span class="c">// 9</span>
+    uint8_t dispenser_config_version[2];      <span class="c">// 10–11</span>
+    uint8_t dispenser_buildversion[4];        <span class="c">// 12–15</span>
+    uint8_t dispenser_status[1];              <span class="c">// 16</span>
+    uint8_t dispenser_batt_voltage_mv[2];     <span class="c">// 17–18  (only if build &gt; 542)</span>
+    uint8_t dispenser_anon_bookings_count[2]; <span class="c">// 19–20  (only if build &gt; 542)</span>
+} booking_record_t;</pre>
+<p lang="en">On a <code>0xA2</code> read-back the 32-byte buffer returned on <code>0xFEEB</code> is this record
+<em>plus</em> the badge's own 8-byte chip id. The console's <code>classify()</code> recognises a record
+by its dispenser-id field:</p>
+<p lang="de">Bei einem <code>0xA2</code>-Zurücklesen ist der über <code>0xFEEB</code> zurückgegebene 32-Byte-Puffer
+dieser Datensatz <em>plus</em> die eigene 8-Byte-Chip-ID des Namensschilds. Das <code>classify()</code> der
+Konsole erkennt einen Datensatz an seinem Spender-ID-Feld:</p>
+<table>
+  <thead>
+    <tr lang="en"><th>dispenser id in read-back</th><th>Origin</th></tr>
+    <tr lang="de"><th>Spender-ID im Zurücklesen</th><th>Herkunft</th></tr>
+  </thead>
+  <tbody>
+    <tr lang="en"><td><code>deadbeefdeadbeef</code></td><td>a record this console wrote (Single / Coordinated)</td></tr>
+    <tr lang="de"><td><code>deadbeefdeadbeef</code></td><td>ein von dieser Konsole geschriebener Datensatz (Single / Coordinated)</td></tr>
+    <tr lang="en"><td><code>31a8b95bd9955dd2</code> &amp; others</td><td>genuine historical bookings from real dispensers (reported as &ldquo;legacy&rdquo; / &ldquo;other&rdquo;)</td></tr>
+    <tr lang="de"><td><code>31a8b95bd9955dd2</code> &amp; andere</td><td>echte historische Buchungen von realen Spendern (gemeldet als &bdquo;legacy&ldquo; / &bdquo;other&ldquo;)</td></tr>
+  </tbody>
+</table>
+
+<pre><span class="c"># nametag_lib.py — recognise a drained record by its dispenser-id field</span>
+<span class="k">def</span> category(buf):
+    disp = buf[4:12]
+    <span class="k">if</span> <span class="k">not</span> any(buf):                              <span class="k">return</span> <span class="s">"empty"</span>
+    <span class="k">if</span> disp == bytes.fromhex(<span class="s">"deadbeefdeadbeef"</span>): <span class="k">return</span> <span class="s">"deadbeef"</span>  <span class="c"># our spoof</span>
+    <span class="k">if</span> disp == bytes.fromhex(<span class="s">"31a8b95bd9955dd2"</span>): <span class="k">return</span> <span class="s">"legacy"</span>    <span class="c"># real dispenser</span>
+    <span class="k">return</span> <span class="s">"other"</span></pre>
+
+<!-- ============================================================= -->
+<h2 id="ops"><span class="num">5</span><span lang="en">The four operations</span><span lang="de">Die vier Operationen</span></h2>
+
+<h3><span lang="en">5.1 — Single write &amp; Coordinated</span><span lang="de">5.1 — Single-Write &amp; Coordinated</span> &nbsp;<span class="pill">CMD_WR_BOOKING_RECORD · 0xA1</span></h3>
+<p lang="en">Both are the same legitimate path; <em>Single</em> is just <em>Coordinated</em> with count&nbsp;1.
+The runner locates the badge, opens one BLE connection, and writes the 21-byte frame
+<code>count</code> times with <code>gap</code> seconds between writes. Each landed write makes the badge
+store a record, bump the visible counter, and arm the lock.</p>
+<p lang="de">Beide nutzen denselben legitimen Pfad; <em>Single</em> ist lediglich <em>Coordinated</em> mit
+count&nbsp;1. Der Runner lokalisiert das Namensschild, öffnet eine BLE-Verbindung und schreibt den
+21-Byte-Frame <code>count</code>-mal mit <code>gap</code> Sekunden zwischen den Schreibvorgängen. Jeder
+angekommene Schreibvorgang lässt das Namensschild einen Datensatz speichern, den sichtbaren Zähler
+erhöhen und die Sperre aktivieren.</p>
+
+<figure>
+<svg viewBox="0 0 860 330" font-family="var(--mono)" font-size="12">
+  <defs>
+    <marker id="m1" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#5cc8ff"/></marker>
+    <marker id="m2" markerWidth="9" markerHeight="9" refX="8" refY="4.5" orient="auto"><path d="M0,0 L9,4.5 L0,9 z" fill="#7ee787"/></marker>
+  </defs>
+  <!-- lifelines -->
+  <text x="150" y="24" fill="#d7dce5" text-anchor="middle" font-size="13">Console (host)</text>
+  <text x="700" y="24" fill="#ffd2d7" text-anchor="middle" font-size="13">Name Tag firmware</text>
+  <line x1="150" y1="34" x2="150" y2="312" stroke="#232838"/>
+  <line x1="700" y1="34" x2="700" y2="312" stroke="#6b2630"/>
+  <!-- messages -->
+  <line x1="150" y1="60" x2="698" y2="60" stroke="#ffb454" marker-end="url(#m1)" stroke-dasharray="4 3"/>
+  <text x="420" y="52" fill="#ffb454" text-anchor="middle" font-size="11">CONNECT_IND  (or cached sighting)</text>
+  <text x="420" y="74" fill="#5b6678" text-anchor="middle" font-size="10">BLE connection established</text>
+
+  <rect x="150" y="92" width="550" height="150" fill="none" stroke="#2b6f93" stroke-dasharray="3 3" rx="6"/>
+  <text x="165" y="108" fill="#5cc8ff" font-size="10.5">loop ×count  (gap seconds apart)</text>
+
+  <line x1="150" y1="128" x2="698" y2="128" stroke="#5cc8ff" marker-end="url(#m1)"/>
+  <text x="420" y="120" fill="#5cc8ff" text-anchor="middle" font-size="11">write 0xBEEF ← a1 deadbeef… (21 B)</text>
+
+  <rect x="560" y="142" width="285" height="86" fill="#0f1320" stroke="#232838" rx="6"/>
+  <text x="572" y="160" fill="#8a93a6" font-size="10.5">on_write():</text>
+  <text x="572" y="178" fill="#7ee787" font-size="10.5">if !STATUS_DISINFICTION:</text>
+  <text x="584" y="194" fill="#d7dce5" font-size="10.5">store record + RTC timestamp</text>
+  <text x="584" y="210" fill="#d7dce5" font-size="10.5">counter++ · smiley · arm lock 31s</text>
+
+  <line x1="698" y1="232" x2="152" y2="232" stroke="#7ee787" marker-end="url(#m2)" stroke-dasharray="2 3"/>
+  <text x="420" y="225" fill="#7ee787" text-anchor="middle" font-size="10.5">ATT write response (ack — even if dropped by lock)</text>
+
+  <line x1="150" y1="285" x2="698" y2="285" stroke="#ffb454" marker-end="url(#m1)" stroke-dasharray="4 3"/>
+  <text x="420" y="277" fill="#ffb454" text-anchor="middle" font-size="11">disconnect</text>
+</svg>
+<figcaption lang="en">Figure 2 — Coordinated-write sequence. The badge <em>acknowledges every write</em> at the GATT
+layer, but only stores a record when the lock is clear — so &ldquo;acknowledged&rdquo; ≠ &ldquo;landed&rdquo;.</figcaption>
+<figcaption lang="de">Abbildung 2 — Ablauf eines Coordinated-Write. Das Namensschild <em>bestätigt jeden Schreibvorgang</em>
+auf GATT-Ebene, speichert aber nur dann einen Datensatz, wenn die Sperre frei ist — also
+&bdquo;bestätigt&ldquo; ≠ &bdquo;angekommen&ldquo;.</figcaption>
+</figure>
+
+<div class="callout warn">
+  <span class="tag"><span lang="en">Acknowledged ≠ landed</span><span lang="de">Bestätigt ≠ angekommen</span></span>
+  <span lang="en">A write is ACKed even when the firmware silently drops it (lock active). The on-screen counter or a
+  <em>Verify</em> drain are the only ways to know what was actually recorded. The console therefore
+  reports writes acknowledged live, and leaves &ldquo;landed&rdquo; to Verify.</span>
+  <span lang="de">Ein Schreibvorgang wird selbst dann ge-ACK-t, wenn die Firmware ihn stillschweigend verwirft (Sperre
+  aktiv). Nur der Zähler auf dem Display oder ein <em>Verify</em>-Leerlauf zeigen, was tatsächlich
+  aufgezeichnet wurde. Die Konsole meldet daher bestätigte Schreibvorgänge live und überlässt
+  &bdquo;angekommen&ldquo; dem Verify.</span>
+</div>
+
+<pre><span class="c"># engine.py — run_coordinated()   (Single write = the same path with count 1)</span>
+frame  = nt.build_booking_frame(nt.DEFAULT_DISPENSER_ID)
+device = <span class="k">await</span> nt.find_nametag(target, scan_s=15.0)            <span class="c"># cache-first</span>
+<span class="k">async with</span> BleakClient(device, timeout=15.0) <span class="k">as</span> client:
+    <span class="k">for</span> i <span class="k">in</span> range(1, count + 1):
+        <span class="k">await</span> client.write_gatt_char(nt.CHR_WRITE, frame, response=True)  <span class="c"># 0xBEEF &lt;- a1…</span>
+        acked += 1
+        emit(<span class="s">"progress"</span>, label=label, done=i, total=count, acked=acked)
+        <span class="k">if</span> i &lt; count:
+            <span class="k">await</span> asyncio.sleep(gap)</pre>
+
+<pre><span class="c">// ble_svc_name_tag.c — the badge side of one 0xA1 write</span>
+<span class="k">if</span> (rx_buf[0] == CMD_WR_BOOKING_RECORD) {
+  <span class="k">if</span> (!g_drv_device_status_get_single(STATUS_DISINFICTION)) {     <span class="c">// not locked</span>
+    record_buf.timestamp[..]    = g_drv_rt_clock_get_timestamp();  <span class="c">// badge's own RTC</span>
+    record_buf.dispenser_id[..] = rx_buf[1..8];                    <span class="c">// id from the write</span>
+    <span class="k">if</span> (g_drv_booking_data_add_record(&amp;record_buf) != BOOKING_DATA_NO_FREE_SPACE) {
+      g_drv_epd_smiley_start();
+      g_drv_counter_increment_counters();                          <span class="c">// bump the display</span>
+      g_drv_device_status_set(STATUS_DISINFICTION, 0);             <span class="c">// arm the ~31 s lock</span>
+    }
+  }
+}</pre>
+
+<h3><span lang="en">5.2 — Verify</span><span lang="de">5.2 — Verify</span> &nbsp;<span class="pill">CMD_RD_BOOKING · 0xA2 → CMD_DEL_BOOKING · 0xA3</span></h3>
+<p lang="en">Verify is the in-band ground truth. The read characteristic is not a live mirror — it returns
+whatever is currently in <code>tx_buf</code>, which is only populated by a read command. So Verify
+walks the FIFO: write <code>0xA2</code> (load head) → read <code>0xFEEB</code> → classify →
+write <code>0xA3</code> (pop + load next) → repeat until the buffer comes back all-zero (empty). It
+tallies records by origin and is, by construction, <strong>destructive</strong> (each counted record
+is deleted). It does not touch the on-screen counter.</p>
+<p lang="de">Verify ist die In-Band-Grundwahrheit. Die Lese-Charakteristik ist kein Live-Spiegel — sie gibt
+zurück, was gerade in <code>tx_buf</code> steht, und das wird nur durch einen Lesebefehl befüllt. Verify
+durchläuft daher das FIFO: <code>0xA2</code> schreiben (Kopf laden) → <code>0xFEEB</code> lesen →
+klassifizieren → <code>0xA3</code> schreiben (entfernen + nächsten laden) → wiederholen, bis der Puffer
+komplett mit Nullen (leer) zurückkommt. Es zählt Datensätze nach Herkunft und ist konstruktionsbedingt
+<strong>destruktiv</strong> (jeder gezählte Datensatz wird gelöscht). Den Zähler auf dem Display rührt es
+nicht an.</p>
+
+<pre><span class="c"># engine.py — run_verify(): walk the FIFO with 0xA2 / 0xA3</span>
+<span class="k">await</span> client.write_gatt_char(nt.CHR_WRITE, bytes([nt.CMD_RD_BOOKING]))   <span class="c"># load head</span>
+<span class="k">for</span> i <span class="k">in</span> range(1, max_records + 1):
+    buf = bytes(<span class="k">await</span> client.read_gatt_char(nt.CHR_READ))             <span class="c"># read 0xFEEB</span>
+    cat = nt.category(buf)
+    <span class="k">if</span> cat == <span class="s">"empty"</span>:                                            <span class="c"># buffer all-zero -&gt; done</span>
+        <span class="k">break</span>
+    tally[cat] = tally.get(cat, 0) + 1
+    <span class="k">await</span> client.write_gatt_char(nt.CHR_WRITE, bytes([nt.CMD_DEL_BOOKING]))  <span class="c"># pop + load next</span></pre>
+
+<h3><span lang="en">5.3 — Reset counter</span><span lang="de">5.3 — Reset counter</span> &nbsp;<span class="pill">CMD_RESET_COUNTERS · 0xB2 be ef</span></h3>
+<p lang="en">The displayed counter (<code>drv_counter</code>) is RAM-backed and only ever incremented by
+<code>0xA1</code>; deleting records does not lower it. Reset counter writes the guarded command
+<code>b2 be ef</code> to zero it between demo runs. The counter is not BLE-readable, so the result is
+confirmed visually on the badge.</p>
+<p lang="de">Der angezeigte Zähler (<code>drv_counter</code>) liegt im RAM und wird ausschließlich durch
+<code>0xA1</code> erhöht; das Löschen von Datensätzen senkt ihn nicht. Reset counter schreibt den
+abgesicherten Befehl <code>b2 be ef</code>, um ihn zwischen Demoläufen zu nullen. Der Zähler ist nicht
+über BLE auslesbar, daher wird das Ergebnis visuell am Namensschild bestätigt.</p>
+
+<pre><span class="c"># engine.py — run_reset_counters()</span>
+<span class="k">await</span> client.write_gatt_char(nt.CHR_WRITE, nt.RESET_COUNTERS_FRAME)   <span class="c"># 0xB2 0xBE 0xEF</span></pre>
+
+<!-- ============================================================= -->
+<h2 id="lock"><span class="num">6</span><span lang="en">Key finding: the ~31&nbsp;s lock</span><span lang="de">Zentrale Erkenntnis: die ~31-s-Sperre</span></h2>
+<p lang="en">On a landed booking the firmware sets a RAM flag <code>STATUS_DISINFICTION</code> and refuses further
+<code>0xA1</code> records until it clears (the <em>set</em> is the last line of the store branch in §5.1).
+The flag is cleared in only one place: when the e-paper &ldquo;smiley&rdquo; animation reaches its final
+frame.</p>
+<p lang="de">Bei einer angekommenen Buchung setzt die Firmware ein RAM-Flag <code>STATUS_DISINFICTION</code> und
+verweigert weitere <code>0xA1</code>-Datensätze, bis es gelöscht wird (das <em>Setzen</em> ist die letzte
+Zeile des Speicher-Zweigs in §5.1). Das Flag wird nur an einer einzigen Stelle gelöscht: wenn die
+E-Paper-&bdquo;Smiley&ldquo;-Animation ihr letztes Bild erreicht.</p>
+<pre><span class="c">// drv_epd.c — the lock is released when the smiley animation completes</span>
+<span class="c">// the animation is 10 steps; one step fires every SMILEY_STEP_MS = 1500 ms,</span>
+<span class="c">// but each step also forces a slow e-paper redraw, so it runs well past 15 s.</span>
+<span class="k">if</span> (u8_smiley_step_work == EPD_INDEX_SMILEY_FIN) {     <span class="c">// final frame reached</span>
+    ...
+    g_drv_device_status_clear(STATUS_DISINFICTION);    <span class="c">// releases the lock</span>
+}</pre>
+
+<figure>
+<svg viewBox="0 0 860 150" font-family="var(--mono)" font-size="11">
+  <line x1="40" y1="95" x2="820" y2="95" stroke="#232838"/>
+  <!-- ticks -->
+  <g fill="#5b6678" text-anchor="middle">
+    <line x1="40" y1="90" x2="40" y2="100" stroke="#232838"/><text x="40" y="116">0 s</text>
+    <line x1="300" y1="90" x2="300" y2="100" stroke="#232838"/><text x="300" y="116">15 s</text>
+    <line x1="560" y1="90" x2="560" y2="100" stroke="#232838"/><text x="560" y="116">31 s</text>
+    <line x1="820" y1="90" x2="820" y2="100" stroke="#232838"/><text x="820" y="116">47 s</text>
+  </g>
+  <!-- lock bar -->
+  <rect x="40" y="74" width="520" height="20" rx="4" fill="rgba(255,92,108,.18)" stroke="#6b2630"/>
+  <text x="300" y="89" fill="#ff8b96" text-anchor="middle">STATUS_DISINFICTION active — writes silently dropped</text>
+  <rect x="560" y="74" width="260" height="20" rx="4" fill="rgba(126,231,135,.12)" stroke="#2f6b3a"/>
+  <text x="690" y="89" fill="#7ee787" text-anchor="middle">clear — next write lands</text>
+  <!-- write events -->
+  <g text-anchor="middle">
+    <line x1="40" y1="50" x2="40" y2="74" stroke="#7ee787"/><text x="40" y="44" fill="#7ee787">w1 ✓</text>
+    <line x1="300" y1="50" x2="300" y2="74" stroke="#ff5c6c"/><text x="300" y="44" fill="#ff5c6c">w2 ✗</text>
+    <line x1="560" y1="50" x2="560" y2="74" stroke="#7ee787"/><text x="560" y="44" fill="#7ee787">w3 ✓</text>
+  </g>
+  <text x="430" y="20" fill="#8a93a6" text-anchor="middle" font-size="12">a write spaced &lt; ~31 s after a landed one is acknowledged but not recorded</text>
+</svg>
+<figcaption lang="en">Figure 3 — Lock timeline. Empirically the lock holds <strong>≈ 31.15 s</strong> (bracketed by
+sweeping the gap: 5-of-5 writes land only at a real spacing above ~31.2 s; below it, every other write
+is dropped). The source comment claims 15 s; e-paper redraw overhead roughly doubles it.</figcaption>
+<figcaption lang="de">Abbildung 3 — Zeitachse der Sperre. Empirisch hält die Sperre <strong>≈ 31,15 s</strong> (eingegrenzt
+durch Variation des gap: 5-von-5 Schreibvorgängen kommen erst bei einem realen Abstand über ~31,2 s an;
+darunter wird jeder zweite verworfen). Der Quellcode-Kommentar nennt 15 s; der Neuzeichen-Aufwand des
+E-Papers verdoppelt das ungefähr.</figcaption>
+</figure>
+
+<div class="callout">
+  <span class="tag" style="color:var(--accent)"><span lang="en">Why it matters for detection</span><span lang="de">Warum das für die Erkennung wichtig ist</span></span>
+  <span lang="en">Via this legitimate path the firmware itself enforces a hard floor of ~31&nbsp;s between recorded
+  events on one badge — a ceiling of roughly <strong>2,770 records/day</strong>. So the
+  &ldquo;median gap below 15&nbsp;s&rdquo; fraud signal cannot arise from naive booking-path injection;
+  it bounds how the detector's gap feature should be interpreted. The console demonstrates this live:
+  run <code>count=5, gap=5&nbsp;s</code> then Verify (few land) versus <code>gap=35&nbsp;s</code>
+  (all land).</span>
+  <span lang="de">Über diesen legitimen Pfad erzwingt die Firmware selbst eine harte Untergrenze von ~31&nbsp;s
+  zwischen aufgezeichneten Ereignissen auf einem Namensschild — eine Obergrenze von rund
+  <strong>2.770 Datensätzen/Tag</strong>. Das Betrugssignal &bdquo;Median-Abstand unter 15&nbsp;s&ldquo;
+  kann daher nicht durch naives Einschleusen über den Buchungspfad entstehen; es begrenzt, wie das
+  Abstands-Merkmal des Detektors zu interpretieren ist. Die Konsole zeigt dies live:
+  <code>count=5, gap=5&nbsp;s</code> ausführen, dann Verify (wenige kommen an) gegenüber
+  <code>gap=35&nbsp;s</code> (alle kommen an).</span>
+</div>
+
+<!-- ============================================================= -->
+<h2 id="eng"><span class="num">7</span><span lang="en">Engineering details</span><span lang="de">Technische Details</span></h2>
+
+<h3><span lang="en">macOS scanning &amp; the sightings cache</span><span lang="de">macOS-Scanning &amp; der Sightings-Cache</span></h3>
+<p lang="en">The one genuinely hard host-side problem is discovery. macOS CoreBluetooth reports a peripheral only
+on <em>first</em> discovery and will not re-report a just-seen device for a while; bleak exposes no
+&ldquo;allow duplicates&rdquo; option on macOS (that filter is BlueZ-only). The symptom: a scan finds
+the badge, an immediate re-scan finds nothing. The fix is a short-lived <strong>sightings cache</strong>
+in <code>nametag_lib.py</code>: every scan remembers the device handles it sees, and an operation
+reuses a sighting from the last <code>SIGHTING_TTL = 120&nbsp;s</code> instead of re-scanning. Because
+the badge is already in hand, the connect path is unaffected by the re-report quirk.</p>
+<p lang="de">Das einzige wirklich schwierige host-seitige Problem ist die Erkennung. macOS CoreBluetooth meldet ein
+Peripheral nur bei der <em>ersten</em> Entdeckung und meldet ein gerade gesehenes Gerät eine Weile lang
+nicht erneut; bleak bietet unter macOS keine &bdquo;allow duplicates&ldquo;-Option (dieser Filter ist
+BlueZ-exklusiv). Das Symptom: Ein Scan findet das Namensschild, ein sofortiger erneuter Scan findet
+nichts. Die Lösung ist ein kurzlebiger <strong>Sightings-Cache</strong> in <code>nametag_lib.py</code>:
+Jeder Scan merkt sich die gesehenen Geräte-Handles, und eine Operation verwendet eine Sichtung der letzten
+<code>SIGHTING_TTL = 120&nbsp;s</code> wieder, statt erneut zu scannen. Da das Namensschild bereits in der
+Hand ist, bleibt der Verbindungspfad von der Wiedermelde-Eigenheit unberührt.</p>
+<pre><span class="c"># find_nametag(): cache-first — reuse a recent sighting, skip the flaky re-scan</span>
+cached = _recent_device(requested_addr)
+<span class="k">if</span> cached <span class="k">is not</span> <span class="k">None</span>:
+    <span class="k">return</span> cached
+<span class="c"># …otherwise multi-pass scan, re-creating the scanner each pass to re-arm discovery</span></pre>
+
+<h3><span lang="en">Other host-side decisions</span><span lang="de">Weitere host-seitige Entscheidungen</span></h3>
+<ul>
+  <li lang="en"><strong>Cancellation.</strong> Stop cancels the running task; the Bleak client disconnects
+  cleanly in a <code>finally</code> block and a <code>stopped</code> event is emitted.</li>
+  <li lang="de"><strong>Abbruch.</strong> Stop bricht den laufenden Task ab; der Bleak-Client trennt sauber in
+  einem <code>finally</code>-Block und ein <code>stopped</code>-Event wird ausgelöst.</li>
+  <li lang="en"><strong>No-store headers.</strong> The server tags every response
+  <code>Cache-Control: no-store</code> so edits to the static files always appear on a plain reload
+  (no hard-reload needed).</li>
+  <li lang="de"><strong>No-Store-Header.</strong> Der Server kennzeichnet jede Antwort mit
+  <code>Cache-Control: no-store</code>, sodass Änderungen an den statischen Dateien stets bei einem
+  normalen Neuladen erscheinen (kein Hard-Reload nötig).</li>
+  <li lang="en"><strong>Throwaway previews.</strong> All development screenshots run on a separate port and are
+  killed by PID, never disturbing a running instance on 8000.</li>
+  <li lang="de"><strong>Wegwerf-Vorschauen.</strong> Alle Entwicklungs-Screenshots laufen auf einem separaten
+  Port und werden per PID beendet, ohne je eine laufende Instanz auf 8000 zu stören.</li>
+</ul>
+
+<!-- ============================================================= -->
+<h2 id="ui"><span class="num">8</span><span lang="en">UI walkthrough</span><span lang="de">UI-Rundgang</span></h2>
+<p lang="en">The page is a single dark console. <strong>Target</strong> (Scan + badge picker) is the prerequisite;
+the two write actions sit side by side; <strong>Verify</strong> and the live <strong>Console</strong>
+are full-width below. The workflow is: <em>Scan → pick a badge → Single / Coordinated → Verify →
+Reset counter</em>, with every step narrated in the console pane.</p>
+<p lang="de">Die Seite ist eine einzige dunkle Konsole. <strong>Target</strong> (Scan + Namensschild-Auswahl) ist
+die Voraussetzung; die beiden Schreib-Aktionen liegen nebeneinander; <strong>Verify</strong> und die Live-
+<strong>Console</strong> stehen darunter über die volle Breite. Der Arbeitsablauf ist: <em>Scan → ein
+Namensschild wählen → Single / Coordinated → Verify → Reset counter</em>, wobei jeder Schritt im
+Konsolenfenster mitprotokolliert wird.</p>
+<figure>
+  <img src="console-ui.png" alt="Name Tag Attack Console user interface" />
+  <figcaption lang="en">Figure 4 — The console. Each panel's tag (e.g. <code>CMD_WR_BOOKING_RECORD · 0xA1</code>)
+  names the firmware command it drives, so the UI doubles as protocol documentation.</figcaption>
+  <figcaption lang="de">Abbildung 4 — Die Konsole. Das Etikett jedes Panels (z. B. <code>CMD_WR_BOOKING_RECORD · 0xA1</code>)
+  benennt den Firmware-Befehl, den es ansteuert, sodass die UI zugleich als Protokolldokumentation dient.</figcaption>
+</figure>
+
+<!-- ============================================================= -->
+<h2 id="run"><span class="num">9</span><span lang="en">Running it</span><span lang="de">Ausführung</span></h2>
+<pre><span class="c"># one-time: dependencies in the spoofer venv</span>
+cd Prototype/spoofer
+python3 -m venv .venv &amp;&amp; source .venv/bin/activate
+pip install -r webapp/requirements.txt   <span class="c"># fastapi, uvicorn  (bleak from parent)</span>
+
+<span class="c"># run</span>
+.venv/bin/python webapp/app.py            <span class="c"># → http://127.0.0.1:8000</span></pre>
+<p lang="en">macOS prompts once for Bluetooth permission for the terminal. Only one instance may use the radio at
+a time.</p>
+<p lang="de">macOS fragt einmalig nach der Bluetooth-Berechtigung für das Terminal. Es darf immer nur eine Instanz
+das Funkmodul gleichzeitig nutzen.</p>
+
+<!-- ============================================================= -->
+<h2 id="files"><span class="num">10</span><span lang="en">Codebase manifest</span><span lang="de">Codebasis-Übersicht</span></h2>
+<table>
+  <thead>
+    <tr lang="en"><th>File</th><th>Responsibility</th></tr>
+    <tr lang="de"><th>Datei</th><th>Verantwortlichkeit</th></tr>
+  </thead>
+  <tbody>
+    <tr lang="en"><td><span class="file">nametag_lib.py</span></td><td>single source of truth for the protocol: UUIDs, command bytes, <code>build_booking_frame</code>, <code>classify</code>/<code>category</code>, scanning + the sightings cache</td></tr>
+    <tr lang="de"><td><span class="file">nametag_lib.py</span></td><td>einzige Quelle der Wahrheit für das Protokoll: UUIDs, Befehls-Bytes, <code>build_booking_frame</code>, <code>classify</code>/<code>category</code>, Scanning + der Sightings-Cache</td></tr>
+    <tr lang="en"><td><span class="file">webapp/app.py</span></td><td>FastAPI routes, SSE stream, no-store middleware, uvicorn entry</td></tr>
+    <tr lang="de"><td><span class="file">webapp/app.py</span></td><td>FastAPI-Routen, SSE-Stream, No-Store-Middleware, uvicorn-Einstieg</td></tr>
+    <tr lang="en"><td><span class="file">webapp/engine.py</span></td><td>single-job manager, event bus, the runners (<code>run_coordinated</code>, <code>run_verify</code>, <code>run_reset_counters</code>)</td></tr>
+    <tr lang="de"><td><span class="file">webapp/engine.py</span></td><td>Einzeljob-Manager, Event-Bus, die Runner (<code>run_coordinated</code>, <code>run_verify</code>, <code>run_reset_counters</code>)</td></tr>
+    <tr lang="en"><td><span class="file">webapp/static/index.html · style.css · app.js</span></td><td>the single-page UI (vanilla JS, no build step)</td></tr>
+    <tr lang="de"><td><span class="file">webapp/static/index.html · style.css · app.js</span></td><td>die Single-Page-UI (Vanilla-JS, kein Build-Schritt)</td></tr>
+  </tbody>
+</table>
+<p style="color:var(--muted);font-size:13px" lang="en">Firmware referenced (read-only, project source tree):
+<span class="file">applications/name_tag/services/ble_svc_name_tag.c</span>,
+<span class="file">…/drivers/drv_booking_data/</span>,
+<span class="file">…/drivers/drv_epd/drv_epd.c</span>,
+<span class="file">applications/soap_dispenser/soap_dispenser.c</span>.</p>
+<p style="color:var(--muted);font-size:13px" lang="de">Referenzierte Firmware (schreibgeschützt, Projekt-Quellbaum):
+<span class="file">applications/name_tag/services/ble_svc_name_tag.c</span>,
+<span class="file">…/drivers/drv_booking_data/</span>,
+<span class="file">…/drivers/drv_epd/drv_epd.c</span>,
+<span class="file">applications/soap_dispenser/soap_dispenser.c</span>.</p>
+
+<footer>
+  <span lang="en">Name Tag Attack Console — technical documentation · DiSH-O-Klin fraud-detection thesis, Universität Rostock.
+  Generated as a standalone reference; figures and tables are intended to be lifted into the thesis.</span>
+  <span lang="de">Name-Tag-Angriffskonsole — technische Dokumentation · DiSH-O-Klin-Fraud-Detection-Arbeit, Universität Rostock.
+  Als eigenständige Referenz erstellt; Abbildungen und Tabellen sind zur Übernahme in die Arbeit gedacht.</span>
+</footer>
+
+</div>
+
+<script>
+(function(){
+  var root = document.documentElement;
+  var btns = document.querySelectorAll('.langtoggle button');
+  var titles = {
+    en: 'Name Tag Attack Console — Technical Documentation',
+    de: 'Name-Tag-Angriffskonsole — Technische Dokumentation'
+  };
+  function setLang(l){
+    if(l !== 'de') l = 'en';
+    root.setAttribute('data-lang', l);
+    root.setAttribute('lang', l);
+    document.title = titles[l];
+    btns.forEach(function(b){
+      var on = b.getAttribute('data-set-lang') === l;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    try { localStorage.setItem('console-lang', l); } catch(e) {}
+  }
+  btns.forEach(function(b){
+    b.addEventListener('click', function(){ setLang(b.getAttribute('data-set-lang')); });
+  });
+  var saved = null;
+  try { saved = localStorage.getItem('console-lang'); } catch(e) {}
+  setLang(saved || 'en');   // English by default
+})();
+</script>
+</body>
+</html>

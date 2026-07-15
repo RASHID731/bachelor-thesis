@@ -1,0 +1,27 @@
+\section*{Zusammenfassung}
+\phantomsection
+\addcontentsline{toc}{section}{Zusammenfassung}
+\markboth{\scshape Zusammenfassung}{}
+
+Das Projekt DiSH-O-Klin belohnt Krankenhauspersonal für regelmäßige Händedesinfektion.
+Jeder Vorgang wird dabei über Bluetooth Low Energy (BLE) zwischen einem Namensschild und
+den Spendern erfasst. Die Belohnung schafft zugleich einen Anreiz zum Betrug: Ein
+gefälschtes Desinfektionsereignis lässt sich auf Protokollebene nicht von einem echten
+unterscheiden. Betrug zeigt sich daher nicht am Einzelereignis, sondern nur im Muster der
+Ereignisse über die Zeit. Hinzu kommt, dass keine dokumentierten Betrugsfälle vorliegen;
+deshalb ist ein unüberwachtes Vorgehen erforderlich.
+
+Die Arbeit leistet zwei Beiträge. Erstens belegt ein Angriffsprototyp auf realer Hardware,
+dass sich Desinfektionsereignisse tatsächlich fälschen lassen und sich der Angriff~--
+insbesondere durch einen Insider~-- auf Protokollebene nicht zuverlässig verhindern lässt. Zweitens wird ein unüberwachter Detektor auf Basis
+eines Isolation Forest vorgeschlagen. Er fasst die Ereignisse je Badge und Tag zu wenigen
+Merkmalen zusammen: der Anzahl der Ereignisse, dem Median ihrer zeitlichen Abstände, der
+stündlichen Entropie sowie der Streuung der Empfangsfeldstärke. Anschließend bewertet er
+jeden Badge-Tag danach, wie stark er vom Normalverhalten abweicht.
+
+Auf synthetischen Testdaten erkennt der Detektor mit allen vier Merkmalen alle Betrugsfälle
+(Recall~1,000) bei einer Precision von 0,875 und einem F1-Maß von 0,933. Eine Ablation
+zeigt, dass das Merkmal der Empfangsfeldstärke nur wenig zusätzlichen Nutzen bringt; der
+Detektor kommt mit geringem Verlust auch ohne dieses Merkmal aus. Die Ergebnisse belegen
+die grundsätzliche Machbarkeit. Ob sie sich übertragen lassen, muss angesichts der
+synthetischen Datengrundlage und der kleinen Betrugsstichprobe noch geprüft werden.

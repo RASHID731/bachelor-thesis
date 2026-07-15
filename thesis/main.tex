@@ -1,0 +1,106 @@
+\documentclass{Vorlage}
+
+%% ════════════════════════════ Zusätzliche Pakete ════════════════════════════
+%% Vorlage.cls bleibt unverändert; hier nur Ergänzungen für die Bachelorarbeit.
+\usepackage[T1]{fontenc}        % korrekte Umlaute, Silbentrennung, Copy & Paste
+\usepackage{lmodern}            % skalierbare Computer-Modern-Schrift
+\usepackage{microtype}          % besserer Randausgleich
+\usepackage{amsmath}            % Mathematik
+\usepackage{booktabs}           % \toprule \midrule \bottomrule
+\usepackage{listings}           % Quelltext-Listings
+
+%% Literaturverwaltung (biblatex + biber)
+\usepackage[backend=biber, style=numeric-comp, sorting=none]{biblatex}
+\usepackage{csquotes}
+\addbibresource{bibliography.bib}
+
+%% Abbildungen: Detektor-Notebook (detection/figures/plots/) und PoC-Konsole
+%% (prototype/spoofer/docs/, z.B. console-ui.png fuer das Proof-of-Concept-Kapitel)
+\graphicspath{{../detection/figures/plots/}{../prototype/spoofer/docs/}}
+
+%% TikZ-Bibliotheken fuer die Diagramme (tikz selbst wird von Vorlage.cls geladen)
+\usetikzlibrary{positioning, arrows.meta, shapes.geometric, calc, fit}
+
+%% Abbildungen und Tabellen kapitelweise nummerieren (2.1, 8.1, A.1 ...)
+\numberwithin{figure}{section}
+\numberwithin{table}{section}
+
+%% Stil für Quelltext-Listings
+\lstset{
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\color{uni}\bfseries,
+  commentstyle=\itshape,
+  numbers=left, numberstyle=\tiny, numbersep=8pt,
+  frame=single, breaklines=true, breakatwhitespace=true,
+  tabsize=2, showstringspaces=false, captionpos=b,
+}
+
+%% fancyhdr braucht etwas mehr Kopfhöhe (sonst Warnung)
+\setlength{\headheight}{14.5pt}
+
+\begin{document}
+
+%% ═══════════════════════════════ Titelseite ═════════════════════════════════
+\begin{titlepage}
+
+\titelseite{Bachelorarbeit}{Universität Rostock}
+
+\vspace*{5cm}
+
+\titel{\rule{0pt}{24pt}Fraud Detection bei\\[3mm]\rule{0pt}{24pt}Desinfektionsvorgängen\\[5mm]\rule{0pt}{24pt}im Projekt DiSH-O-Klin}{}
+
+\vspace{-1cm}
+
+\begin{tabular}{p{3.5cm}|p{0.1cm} p{10cm}l}
+\textsc{Name:}          & & \textsc{Gorkhmaz}\\
+\textsc{Vorname:}       & & \textsc{Rashid}\\
+\textsc{Matrikel-Nr.:}  & & \textsc{221202332}\\
+\textsc{Studiengang:}   & & \textsc{Informations- und Kommunikationstechnik}\\
+\textsc{E-Mail:}        & & \textsc{rashid.gorkhmaz@uni-rostock.de}\\
+\textsc{DozentIn:}      & & \textsc{Dr.\ Thomas Mundt}\\
+\textsc{Lehrstuhl:}     & & \textsc{Lehrstuhl für Informations- und Kommunikationsdienste (IuK)}\\
+\textsc{Institut:}      & & \textsc{Institut für Informatik}\\
+\textsc{Fakultät:}      & & \textsc{Fakultät für Informatik und Elektrotechnik}\\
+\textsc{Modul:}         & & \textsc{Bachelorarbeit}\\
+\textsc{Abgabedatum:}   & & \textsc{31.07.2026}\\
+\end{tabular}
+
+\end{titlepage}
+
+%% ════════════════════════════ Verzeichnisse ═════════════════════════════════
+\pagenumbering{Roman}
+
+\tableofcontents
+\newpage
+
+\listoffigures
+\listoftables
+\newpage
+
+%% ═══════════════════════════════ Textteil ═══════════════════════════════════
+\pagenumbering{arabic}
+
+\input{chapters/00_abstract}
+\input{chapters/01_einleitung}
+\input{chapters/02_grundlagen}
+\input{chapters/03_verwandte_arbeiten}
+\input{chapters/04_bedrohungsmodell}
+\input{chapters/05_proof_of_concept}
+\input{chapters/06_datengrundlage}
+\input{chapters/07_methodik_implementierung}
+\input{chapters/08_evaluation}
+\input{chapters/09_diskussion}
+\input{chapters/10_fazit}
+
+%% ════════════════════════════ Literaturverzeichnis ══════════════════════════
+\newpage
+\printbibliography[heading=bibintoc, title={Literaturverzeichnis}]
+
+%% ═══════════════════════════════ Anhang ═════════════════════════════════════
+\appendix
+\input{appendix/anhang}
+
+%% ═════════════════════════ Eidesstattliche Versicherung ═════════════════════
+\input{chapters/99_eidesstattliche_versicherung}
+
+\end{document}

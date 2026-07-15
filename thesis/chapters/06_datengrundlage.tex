@@ -1,0 +1,110 @@
+\section{Datengrundlage}
+\label{sec:datengrundlage}
+
+Dieses Kapitel beschreibt die Daten, auf denen der Detektor arbeitet: von der realen
+BLE-Erfassung, die ausschließlich der Kalibrierung der Empfangsfeldstärke dient
+(Abschnitt~\ref{sec:daten-capture}), über die synthetische Datenerzeugung und die
+Aggregation zu einer Zeile je Badge und Tag (Abschnitt~\ref{sec:daten-synthese}) bis zu
+den vier Merkmalen, die einen Badge-Tag beschreiben (Abschnitt~\ref{sec:daten-merkmale}).
+
+\subsection{Reale Erfassung und RSSI-Kalibrierung}
+\label{sec:daten-capture}
+
+Als reale Datenquelle liegt eine BLE-Aufzeichnung aus einem Krankenhausumfeld vor
+(Aufnahme in Stralsund, etwa 145~MB, rund 52~Minuten, ca.\ 1,64~Millionen Pakete). Mittels
+\texttt{tshark} wurden daraus 323.481 Advertising-Ereignisse von 3900 verschiedenen
+Sende-Adressen extrahiert und anschließend dedupliziert.
+
+Diese Aufnahme wird ausschließlich zur Kalibrierung der Empfangsfeldstärke (RSSI) verwendet
+und niemals in das Modell eingespeist. Die gemessene RSSI-Verteilung weist einen Median von
+etwa $-71$~dBm auf; die Streuung der Empfangsfeldstärke je Sende-Adresse liegt im Median bei
+etwa 3,5~dBm. Der Generator (Abschnitt~\ref{sec:daten-synthese}) verwendet hierfür eine
+Grundlinie von $-74$~dBm und eine normale Streuung von 4,2~dBm. Diese Werte kommen den
+gemessenen nahe, treffen sie aber nicht exakt; die gewählte Streuung liegt etwas über der
+empirischen.
+
+Damit ist zugleich die Grenze der empirischen Fundierung benannt: Real kalibriert ist
+allein der RSSI. Die Verteilungen der übrigen, verhaltensbasierten Merkmale der Normalklasse
+(Anzahl, zeitlicher Abstand, Tagesverteilung) sind hingegen modelliert und nicht aus realen
+Daten gemessen. Diese Einschränkung wird in der Evaluation wieder aufgegriffen
+(Kapitel~\ref{sec:evaluation}).
+
+\subsection{Synthetische Daten und Aggregation je Badge und Tag}
+\label{sec:daten-synthese}
+
+Da keine bestätigten Betrugsfälle vorliegen und reale Belohnungsdaten kaum verfügbar sind
+-- ein in der Literatur wiederkehrendes Problem (Kapitel~\ref{sec:verwandte-arbeiten}) --,
+werden die Daten synthetisch erzeugt. Der Generator (\texttt{generate\_synthetic.py})
+modelliert 20 Pflegekräfte, die auf Früh-, Spät- und Nachtschichten verteilt sind (8, 8 und
+4), sowie zwei betrügerische Badges. Jedes Ereignis besteht aus einem Zeitstempel, einer
+Badge-Kennung (\texttt{device\_id}, 8~Byte) und einem RSSI-Wert; eine Spender-Kennung wird
+im Detektor-Datenstrom nicht geführt. Zur Reproduzierbarkeit ist der Zufallsgenerator mit
+einem festen Startwert (\texttt{SEED~=~42}) initialisiert.
+
+Die Daten sind zeitlich getrennt: Ein Trainingszeitraum von 30~Tagen enthält ausschließlich
+Normalverhalten, ein davon getrennter, späterer Testzeitraum von 14~Tagen enthält
+Normalverhalten und die beiden betrügerischen Badges. Anschließend fasst
+\texttt{aggregate.py} die Ereignisse zu einer Zeile je Badge und Kalendertag (einem
+\emph{Badge-Tag}) zusammen. Badge-Tage mit weniger als zwei Ereignissen werden verworfen, da
+für sie kein zeitlicher Abstand definiert ist. Es ergeben sich 460~Badge-Tage für das Training sowie
+235 für den Test, von denen 28 betrügerisch sind (ein Anteil von 11,9~\%).
+
+Bereits hier zeigt sich eine erste Stärke des Ansatzes im Sinne der Datenminimierung:
+Verarbeitet werden nur ohnehin anfallende Felder (Zeitstempel und Kennung), keine
+biometrischen oder inhaltlichen Daten, und bewertet werden aggregierte Tagesmuster statt
+einzelner Ereignisse. Auf die datenschutzrechtliche Bedeutung wird in
+Kapitel~\ref{sec:diskussion} eingegangen (Abschnitt~\ref{sec:disk-datenschutz}).
+
+\subsection{Die vier Merkmale}
+\label{sec:daten-merkmale}
+
+Jeder Badge-Tag wird durch vier Merkmale beschrieben. Drei davon sind verhaltensbasiert und
+aus dem reinen Ereignisstrom ableitbar; das vierte beruht auf der Empfangsfeldstärke und ist,
+wie sich zeigen wird, das fragilste. Die formalen Definitionen sind in
+Anhang~\ref{sec:anhang-merkmale} zusammengefasst, ein Auszug der resultierenden
+Merkmalstabelle in Anhang~\ref{sec:anhang-tabelle}. Abbildung~\ref{fig:merkmalsraum}
+veranschaulicht, wie deutlich sich die betrügerischen Badge-Tage bereits in den drei
+verhaltensbasierten Merkmalen von den normalen absetzen.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.75\linewidth]{feature_space.png}
+  \caption{Die drei verhaltensbasierten Merkmale (\texttt{count}, \texttt{median\_gap},
+    \texttt{hourly\_entropy}) für normale und betrügerische Badge-Tage.}
+  \label{fig:merkmalsraum}
+\end{figure}
+
+\subsubsection{Die drei verhaltensbasierten Merkmale}
+\label{sec:daten-merkmale-robust}
+
+Das erste Merkmal ist die \emph{Anzahl} der Ereignisse eines Badge-Tages (\texttt{count}).
+Ein normales Badge kommt im Median auf 12 Ereignisse (höchstens 25), während die
+betrügerischen Badge-Tage im Median rund 124 Ereignisse aufweisen (zwischen 54 und 200). Das
+zweite Merkmal ist der \emph{Median der zeitlichen Abstände} zwischen aufeinanderfolgenden
+Ereignissen in Sekunden (\texttt{median\_gap}). Er liegt im Normalfall bei rund
+1470~Sekunden, im Betrugsfall dagegen bei rund 460~Sekunden: Weil ein Angreifer sehr viel
+mehr Ereignisse über den Tag verteilt, rücken diese im Mittel enger zusammen. Das dritte
+Merkmal ist die \emph{stündliche Entropie} (\texttt{hourly\_entropy}), die Shannon-Entropie
+der Verteilung der Ereignisse über die 24~Stunden eines Tages (zur Basis~2). Sie misst, wie
+gleichmäßig die Ereignisse über den Tag verteilt sind, und nimmt maximal
+$\log_2 24 \approx 4{,}585$ an. Die modellierten Pflegekräfte konzentrieren ihre Desinfektionen auf die
+Schichtzeiten und erreichen im Mittel nur etwa 2,3. Ein unbeaufsichtigt über den Tag
+laufendes Skript verteilt die Ereignisse dagegen nahezu gleichmäßig und erreicht mit im
+Mittel etwa 4,4 fast den Maximalwert. Alle drei Merkmale lassen sich allein aus Zeitstempel
+und Kennung berechnen und benötigen keine Information über die Empfangsfeldstärke.
+
+\subsubsection{rssi\_std als fragiles viertes Merkmal}
+\label{sec:daten-merkmale-rssi}
+
+Das vierte Merkmal ist die \emph{Streuung der Empfangsfeldstärke} (\texttt{rssi\_std}), also
+die Standardabweichung der RSSI-Werte eines Badge-Tages. Ihm liegt die Überlegung zugrunde,
+dass ein ortsfest betriebenes Angriffsgerät ein nahezu konstantes Signal erzeugt. Die
+betrügerischen Badge-Tage weisen im Mittel eine Streuung von etwa 1,5~dBm auf, die normalen
+dagegen von etwa 4,0~dBm. So trennscharf dieses Merkmal in den synthetischen Daten ist, so
+unsicher ist seine Kalibrierung: Der im Generator verwendete Normalwert von 4,2~dBm liegt
+über der empirisch gemessenen Streuung von etwa 3,5~dBm (Abschnitt~\ref{sec:daten-capture}).
+Bezeichnenderweise führt selbst die Dokumentation des Aggregationsskripts nur drei Merkmale
+auf und behandelt \texttt{rssi\_std} damit als nachrangig. Diese Unsicherheit motiviert
+einerseits die Ablation in der Evaluation (Abschnitt~\ref{sec:eval-ablation}) und
+andererseits den Vorschlag, das Merkmal durch robustere zu ersetzen
+(Abschnitt~\ref{sec:disk-merkmale}).

@@ -1,0 +1,177 @@
+\section{Proof of Concept}
+\label{sec:proof-of-concept}
+
+Der Proof of Concept weist nach, dass der im Bedrohungsmodell
+(Kapitel~\ref{sec:bedrohungsmodell}) beschriebene Angriff auf realer Hardware praktisch
+durchführbar ist. Grundlage der Analyse ist die Firmware des Name Tags (Logic Way GmbH),
+die für die Untersuchung zur Verfügung stand. Zunächst wird die ausgenutzte Schwachstelle
+firmwareseitig belegt (Abschnitt~\ref{sec:poc-firmware}), anschließend werden die beiden
+Wege gezeigt, auf denen sich gefälschte Buchungssätze einschleusen lassen
+(Abschnitt~\ref{sec:poc-injektion}), sowie eine firmwareseitige Grenze, die das
+Angriffsverhalten prägt (Abschnitt~\ref{sec:poc-lock}). Abschnitt~\ref{sec:poc-werkzeuge}
+beschreibt die Werkzeuge des Prototyps, und Abschnitt~\ref{sec:poc-ergebnis} zieht die
+Konsequenz für die Wahl der Gegenmaßnahme.
+
+\subsection{Firmware-Analyse}
+\label{sec:poc-firmware}
+
+Die Kommunikation mit dem Badge läuft über einen GATT-Dienst (\texttt{0xABCD}) mit zwei
+Charakteristiken: einer Schreib-Charakteristik (\texttt{0xBEEF}), über die Befehle an das
+Badge gesendet werden, und einer Lese-Charakteristik (\texttt{0xFEEB}), über die
+gespeicherte Buchungssätze zurückgelesen werden können. Die Firmware wertet das erste Byte
+eines geschriebenen Befehls als Befehlscode aus und verzweigt entsprechend.
+
+Der zentrale Befund der Analyse ist, dass die Schreib-Charakteristik ohne jede Absicherung
+betrieben wird. Der Firmware-Code kennzeichnet dies sogar ausdrücklich: An der Stelle, an
+der die Zugriffsrechte gesetzt werden, steht der Kommentar \enquote{Open mode only for
+testing. The final product will need encryption.} Damit ist die in
+Abschnitt~\ref{sec:bedrohung-ble-security} als Modellannahme formulierte Schwachstelle
+firmwareseitig bestätigt: Jeder BLE-Central in Reichweite kann Befehle an das Badge
+schreiben.
+
+\subsection{Injektion gefälschter Buchungssätze}
+\label{sec:poc-injektion}
+
+Auf dieser Grundlage lassen sich gefälschte Buchungssätze auf zwei Wegen einschleusen.
+Beide nutzen denselben offenen Schreibzugriff, unterscheiden sich aber im verwendeten
+Befehl und in ihren Nebenwirkungen. Die vollständige Feldbelegung der Rahmen ist in
+Anhang~\ref{sec:anhang-protokoll} aufgeführt. Abbildung~\ref{fig:angriff} zeigt den
+grundlegenden Ablauf der Injektion.
+
+\begin{figure}[htbp]
+  \centering
+  \begin{tikzpicture}[
+      >={Stealth[round]},
+      box/.style={draw, rounded corners, minimum width=3.0cm, minimum height=1.2cm, align=center},
+      lbl/.style={font=\footnotesize, align=center}]
+    \node[box] (att) {Angreifer\\\footnotesize(Laptop, Central)};
+    \node[box, right=5cm of att] (badge) {Badge\\\footnotesize(Peripheral)};
+    \draw[->] ([yshift=3mm]att.east) -- node[lbl, above]{Schreiben auf \texttt{0xBEEF}:\\21-Byte-Rahmen (\texttt{0xA1})} ([yshift=3mm]badge.west);
+    \draw[<-] ([yshift=-3mm]att.east) -- node[lbl, below]{Rücklesen über \texttt{0xFEEB}} ([yshift=-3mm]badge.west);
+    \node[font=\footnotesize, align=left, draw, dashed, rounded corners, below=0.6cm of badge]
+      {setzt eigenen RTC-Zeitstempel\\speichert den Buchungssatz\\erhöht den Zähler};
+  \end{tikzpicture}
+  \caption{Ablauf der Injektion: Der Angreifer bildet die Central-Rolle des Spenders nach und
+    schreibt einen Buchungsrahmen; das Badge ergänzt den Zeitstempel und legt den Datensatz ab.}
+  \label{fig:angriff}
+\end{figure}
+
+\subsubsection{Gefälschte Buchung (CMD\_NEW\_BOOKING, 0xA1)}
+\label{sec:poc-injektion-booking}
+
+Der reguläre Weg, einen Desinfektionsvorgang zu buchen, ist der Buchungsbefehl
+(\texttt{0xA1}). Er besteht aus einem 21 Byte langen Rahmen, dessen Aufbau exakt dem eines
+echten Spenders entspricht: Auf den Befehlscode folgen die 8 Byte lange Spender-Kennung,
+Angaben zu Batteriestand sowie Konfigurations- und Firmware-Version und ein Statusbyte. Ab
+einer Spender-Firmware-Version oberhalb von 542 werden zusätzlich Batteriespannung und ein
+Zähler anonymer Buchungen übertragen. Entscheidend ist, dass das Badge den Zeitstempel des
+Ereignisses selbst aus seiner internen Echtzeituhr setzt; der schreibende Central liefert
+keine Zeit. Ein Angreifer muss also nur einen gültigen Rahmen senden -- im Prototyp mit
+einer frei wählbaren Spender-Kennung --, woraufhin das Badge den Zeitstempel ergänzt und
+den Buchungssatz ablegt. Verläuft dies erfolgreich, erhöht das Badge seinen sichtbaren
+Zähler und quittiert den Vorgang mit einer Animation; der abgelegte Datensatz lässt sich
+anschließend über die Lese-Charakteristik (\texttt{0xFEEB}) zurücklesen. Ein so
+eingeschleustes Ereignis ist von einem echten nicht zu unterscheiden.
+
+\subsubsection{Pseudo-Datensatz (CMD\_SET\_USER, 0xA5)}
+\label{sec:poc-injektion-setuser}
+
+Der zweite Weg nutzt einen Befehl, der eigentlich der Anzeige eines Benutzernamens dient
+(\texttt{0xA5}). Als Nebenwirkung legt die Firmware dabei einen Pseudo-Buchungssatz ab.
+Dieser Weg unterscheidet sich in zwei für die Erkennung wesentlichen Punkten vom
+Buchungsbefehl. Erstens durchläuft er nicht die im folgenden Abschnitt beschriebene Sperre
+(Abschnitt~\ref{sec:poc-lock}) und erhöht auch den sichtbaren Zähler nicht. Auf diesem Weg
+lassen sich daher unauffällig und ohne zeitliche Begrenzung Datensätze anlegen. Zweitens
+trägt der Pseudo-Datensatz eine charakteristische Signatur: Seine Spender-Kennung ist --
+anders als bei einem echten Buchungssatz -- weitgehend leer. Die Firmware übernimmt lediglich
+die beiden vom Befehl mitgeführten Byte in die letzten beiden Byte der Kennung. Der Prototyp
+wählt dafür die Werte \texttt{0xDE 0xAD}, sodass die auf diesem Weg eingeschleusten Datensätze
+eine wiedererkennbare Endmarkierung tragen. Diese Besonderheit ist für die Datengrundlage von
+Bedeutung (Kapitel~\ref{sec:datengrundlage}).
+
+\subsection{Die 31-Sekunden-Sperre als Erkennungsgrenze}
+\label{sec:poc-lock}
+
+Der Buchungsbefehl unterliegt einer firmwareseitigen Sperre, die das Angriffsverhalten
+unmittelbar prägt. Ein Buchungssatz wird nur dann angenommen, wenn sich das Badge nicht
+bereits in der Nachbereitung eines vorangegangenen Vorgangs befindet (der interne Status
+\texttt{STATUS\_DISINFICTION}). Nach einer erfolgreichen Buchung zeigt das Badge auf seinem
+E-Paper-Display eine Animation (einen Smiley) an; solange diese läuft, bleibt der Status
+gesetzt, und weitere Buchungsbefehle werden abgewiesen. Erst mit dem Abschluss der
+Animation wird der Status wieder gelöscht.
+
+Der Standard-Build sieht für diese Animation rund 30~Sekunden vor (zehn Schritte zu je
+3~Sekunden); der klinikspezifische Build (\texttt{BDH\_KLINIK\_HGW}) verkürzt sie dagegen auf
+etwa 15~Sekunden, was ein Kommentar im Code ausdrücklich vermerkt. Die am realen Gerät
+gemessene Sperrzeit von etwa 31~Sekunden zwischen zwei angenommenen Buchungen entspricht
+damit dem Standard-Build; die 15-Sekunden-Angabe gilt allein der klinikspezifischen Variante
+(vgl.\ Abschnitt~\ref{sec:disk-governance}). Für den Angreifer folgt daraus eine harte
+Obergrenze: Über den Buchungsbefehl allein lassen sich nur in der Größenordnung von 2800
+Ereignissen pro Tag erzeugen, und ein Medianabstand von wenigen Sekunden ist auf diesem Weg
+nicht erreichbar. Dies ist deshalb bedeutsam, weil der zeitliche Abstand später ein
+Erkennungsmerkmal bildet (Kapitel~\ref{sec:datengrundlage}).
+
+Der Angreifer kann die Sperre jedoch umgehen. Der Pseudo-Datensatz
+(Abschnitt~\ref{sec:poc-injektion-setuser}) unterliegt ihr nicht; alternativ lässt sie sich
+durch einen Systemneustart des Badges aushebeln, da der Status nur im Arbeitsspeicher
+gehalten wird. Der Prototyp setzt beide Umgehungen um.
+
+\subsection{Werkzeuge des Angriffsprototyps}
+\label{sec:poc-werkzeuge}
+
+Der Angriff ist in einem Prototyp umgesetzt, der aus einer Sammlung von
+Kommandozeilenwerkzeugen und einer Web-Konsole besteht (Programmiersprache Python; die
+Quelltexte finden sich in Anhang~\ref{sec:anhang-quelltext-angriff}). Die
+Kommandozeilenwerkzeuge decken die einzelnen Schritte ab: das Auffinden von Badges in
+Reichweite (Scan), das lesende Ausspähen eines Badges (Probe und Inspektion) und das
+eigentliche Einschleusen von Buchungssätzen (Spoofer). Der Spoofer ist über Parameter
+steuerbar, etwa die Anzahl der Ereignisse (\texttt{-{}-count}), ihren zeitlichen Abstand
+(\texttt{-{}-gap}), die Wahl des Pseudo-Datensatzes (\texttt{-{}-use-set-user}) oder die
+Umgehung der Sperre per Neustart (\texttt{-{}-reset-bypass}). Ein weiteres Werkzeug liest
+die auf einem Badge gespeicherten Datensätze aus und löscht sie anschließend; es dient
+dazu, den Erfolg eines Angriffs unmittelbar am Gerät zu überprüfen.
+
+Ergänzend bündelt eine lokale Web-Konsole (\enquote{Name Tag Attack Console}, umgesetzt mit
+dem Web-Framework FastAPI und serverseitig gestreamten Statusmeldungen) diese Funktionen in
+einer Bedienoberfläche. Eine Besonderheit der Umsetzung unter macOS ist, dass Badges nicht
+über ihre Adresse, sondern über ihren Anzeigenamen (\enquote{Name Tag}) angesprochen werden
+müssen. Zudem werden kurzzeitig gesehene Geräte für 120 Sekunden zwischengespeichert.
+Abbildung~\ref{fig:konsole} zeigt die Bedienoberfläche der Web-Konsole.
+
+\begin{figure}[htbp]
+  \centering
+  \includegraphics[width=0.9\linewidth]{console-ui.png}
+  \caption{Die Web-Konsole \enquote{Name Tag Attack Console} des Angriffsprototyps.}
+  \label{fig:konsole}
+\end{figure}
+
+\subsection{Ergebnis und Konsequenz: Prävention vs.\ Detektion}
+\label{sec:poc-ergebnis}
+
+Das Ergebnis des Proof of Concept ist eindeutig: Ein eingeschleustes Desinfektionsereignis
+ist auf Protokollebene Byte für Byte nicht von einem echten zu unterscheiden, und der
+Angriff ist mit handelsüblichen Mitteln praktisch durchführbar.
+
+An dieser Stelle drängt sich die Frage auf, warum das Problem nicht einfach durch
+Verschlüsselung gelöst wird. Die Antwort erfolgt in drei Schritten. Erstens wäre eine
+kryptografische Absicherung des Schreibzugriffs -- etwa über die in
+Abschnitt~\ref{sec:bedrohung-ble-security} genannten Mechanismen wie LE Secure Connections
+oder signierte Schreibzugriffe -- tatsächlich die saubere Prävention eines Angriffs durch
+einen externen Dritten. Zweitens lässt sich diese Prävention jedoch nicht ohne Weiteres auf
+die bereits ausgelieferte Geräteflotte nachrüsten, da hierfür ein Update- und
+Schlüsselverteilungsproblem zu lösen wäre. Drittens, und entscheidend, löst selbst eine
+korrekte Absicherung den eigentlichen Betrug nicht: Der gefährliche Angreifer ist ein
+Insider und damit der legitime Schlüsselinhaber, der berechtigt ist, mit dem Badge zu
+kommunizieren. Da das Badge den Zeitstempel selbst setzt und die übrigen Nutzdaten aus den
+gesendeten Bytes übernimmt, bliebe eine Buchung auch bei korrekter Authentifizierung
+inhaltlich angreiferkontrolliert. Kryptografie authentifiziert den Kanal und das Gerät,
+nicht aber die Ehrlichkeit einer tatsächlich durchgeführten Händedesinfektion.
+
+Daraus folgt der Wendepunkt dieser Arbeit: Prävention verkleinert den Kreis möglicher
+Angreifer, beseitigt den Insider-Betrug aber nicht. Eine verhaltensbasierte Erkennung ist
+deshalb notwendig und ergänzt die Prävention (Defense in Depth). Die folgenden Kapitel
+entwickeln eine solche Erkennung, beginnend mit der Datengrundlage
+(Kapitel~\ref{sec:datengrundlage}). Der grundsätzlich vorzugswürdige Schutz an der Quelle
+im Sinne des Datenschutzes durch Technikgestaltung (Art.~25 DSGVO) scheitert hier ebenfalls
+an den bereits ausgelieferten Geräten. Darauf wird im Datenschutzteil zurückgekommen
+(Abschnitt~\ref{sec:disk-datenschutz}).

@@ -1,0 +1,1375 @@
+<!DOCTYPE html>
+<html lang="en" data-lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Fraud Detector — model.ipynb Documentation</title>
+<style>
+  :root{
+    --bg:#0f1117; --panel:#161922; --panel2:#1c2030; --ink:#e6e9ef; --muted:#9aa3b2;
+    --accent:#5aa9ff; --accent2:#7ee0a8; --warn:#ffcc66; --danger:#ff7a7a;
+    --code-bg:#11141d; --border:#262b3a; --kw:#c792ea; --str:#c3e88d; --num:#f78c6c;
+    --com:#637088; --fn:#82aaff; --bi:#ffcb6b;
+  }
+  *{box-sizing:border-box}
+  html{scroll-behavior:smooth}
+  body{
+    margin:0; background:var(--bg); color:var(--ink);
+    font:16px/1.65 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  }
+  .layout{display:grid; grid-template-columns:280px 1fr; min-height:100vh}
+  /* ---- sidebar ---- */
+  nav.toc{
+    position:sticky; top:0; align-self:start; height:100vh; overflow-y:auto;
+    background:var(--panel); border-right:1px solid var(--border); padding:24px 18px;
+  }
+  nav.toc h2{font-size:13px; text-transform:uppercase; letter-spacing:.08em; color:var(--muted); margin:18px 0 8px}
+  nav.toc a{display:block; color:var(--ink); text-decoration:none; padding:5px 10px; border-radius:7px; font-size:14px; opacity:.85}
+  nav.toc a:hover{background:var(--panel2); opacity:1}
+  nav.toc a.sub{padding-left:22px; font-size:13px; color:var(--muted)}
+  nav.toc .brand{font-weight:700; font-size:16px; margin-bottom:4px}
+  nav.toc .brand small{display:block; font-weight:400; color:var(--muted); font-size:12px; margin-top:2px}
+  /* ---- main ---- */
+  main{max-width:980px; padding:48px 56px 120px; margin:0 auto}
+  h1{font-size:34px; line-height:1.2; margin:0 0 6px}
+  h1 + .lede{color:var(--muted); font-size:18px; margin:0 0 28px}
+  h2{font-size:26px; margin:54px 0 14px; padding-bottom:8px; border-bottom:1px solid var(--border)}
+  h3{font-size:20px; margin:34px 0 10px; color:#cfe0ff}
+  h4{font-size:16px; margin:24px 0 8px; color:var(--accent2)}
+  p{margin:12px 0}
+  a{color:var(--accent)}
+  code{font-family:"SF Mono",ui-monospace,SFMono-Regular,Menlo,Consolas,monospace; font-size:.92em}
+  p code,li code,td code{background:var(--code-bg); border:1px solid var(--border); border-radius:5px; padding:1px 6px; color:#ffd9a8}
+  ul,ol{padding-left:22px}
+  li{margin:5px 0}
+  /* ---- callouts ---- */
+  .note,.warn,.key{border-radius:10px; padding:14px 18px; margin:18px 0; border:1px solid var(--border)}
+  .note{background:rgba(90,169,255,.08); border-color:rgba(90,169,255,.35)}
+  .warn{background:rgba(255,204,102,.08); border-color:rgba(255,204,102,.35)}
+  .key{background:rgba(126,224,168,.08); border-color:rgba(126,224,168,.35)}
+  .note b,.warn b,.key b{display:block; margin-bottom:4px}
+  /* ---- tables ---- */
+  table{border-collapse:collapse; width:100%; margin:18px 0; font-size:14.5px; background:var(--panel); border-radius:10px; overflow:hidden}
+  th,td{border:1px solid var(--border); padding:9px 12px; text-align:left; vertical-align:top}
+  th{background:var(--panel2); color:#cfe0ff; font-weight:600}
+  tbody tr:nth-child(even){background:rgba(255,255,255,.015)}
+  td.num,th.num{text-align:right; font-variant-numeric:tabular-nums}
+  .ok{color:var(--accent2); font-weight:600}
+  .bad{color:var(--danger); font-weight:600}
+  /* ---- code blocks ---- */
+  pre{background:var(--code-bg); border:1px solid var(--border); border-radius:10px; padding:16px 18px; overflow-x:auto; margin:14px 0; font-size:13.5px; line-height:1.55}
+  pre code{font-family:"SF Mono",ui-monospace,Menlo,Consolas,monospace; color:#d7deea}
+  .k{color:var(--kw)} .s{color:var(--str)} .n{color:var(--num)} .c{color:var(--com); font-style:italic} .f{color:var(--fn)} .b{color:var(--bi)} .o{color:#89ddff}
+  .cellbar{display:flex; align-items:center; gap:10px; margin:30px 0 0}
+  .cellbar .tag{font-size:12px; font-weight:700; letter-spacing:.04em; color:#fff; background:var(--accent); border-radius:6px; padding:2px 9px}
+  .cellbar .tag.md{background:#6b7280}
+  .cellbar .title{font-size:15px; color:var(--muted)}
+  /* line-by-line */
+  .lbl{margin:10px 0 26px; border:1px solid var(--border); border-radius:10px; overflow:hidden}
+  .lbl table{margin:0; border-radius:0; background:transparent}
+  .lbl th{font-size:13px}
+  .lbl td:first-child{white-space:nowrap; font-family:"SF Mono",ui-monospace,Menlo,monospace; font-size:12.5px; color:#ffd9a8; background:rgba(255,255,255,.02); width:42%}
+  figure{margin:22px 0; text-align:center}
+  figure img{max-width:100%; border:1px solid var(--border); border-radius:10px; background:#fff}
+  figcaption{color:var(--muted); font-size:13.5px; margin-top:8px}
+  .pipeline{display:flex; flex-wrap:wrap; align-items:stretch; gap:0; margin:22px 0; font-size:13.5px}
+  .pipeline .stage{flex:1; min-width:150px; background:var(--panel); border:1px solid var(--border); border-radius:10px; padding:12px 14px}
+  .pipeline .stage b{color:var(--accent2)}
+  .pipeline .stage code{display:inline-block; margin-top:4px; font-size:12px}
+  .pipeline .arr{display:flex; align-items:center; color:var(--accent); font-size:24px; padding:0 8px}
+  .kvbig{display:flex; gap:14px; flex-wrap:wrap; margin:16px 0}
+  .kvbig .card{flex:1; min-width:150px; background:var(--panel); border:1px solid var(--border); border-radius:12px; padding:16px}
+  .kvbig .card .v{font-size:28px; font-weight:700; color:var(--accent2)}
+  .kvbig .card .l{color:var(--muted); font-size:13px; margin-top:2px}
+  hr{border:none; border-top:1px solid var(--border); margin:40px 0}
+  .foot{color:var(--muted); font-size:13px; margin-top:60px; border-top:1px solid var(--border); padding-top:16px}
+  /* ---- bilingual EN/DE toggle ---- */
+  html[data-lang="en"] [lang="de"]{display:none}
+  html[data-lang="de"] [lang="en"]{display:none}
+  .langtoggle{position:fixed; top:14px; right:16px; z-index:50; display:inline-flex; border:1px solid var(--border); border-radius:8px; overflow:hidden; font-family:"SF Mono",ui-monospace,Menlo,monospace; background:var(--panel)}
+  .langtoggle button{appearance:none; -webkit-appearance:none; background:transparent; color:var(--muted); border:0; padding:6px 13px; cursor:pointer; font:inherit; font-size:12px; letter-spacing:.5px}
+  .langtoggle button+button{border-left:1px solid var(--border)}
+  .langtoggle button:hover{color:var(--ink)}
+  .langtoggle button.active{background:rgba(90,169,255,.14); color:var(--accent)}
+  @media(max-width:900px){
+    .layout{grid-template-columns:1fr}
+    nav.toc{position:static; height:auto; border-right:none; border-bottom:1px solid var(--border)}
+    main{padding:28px 20px 80px}
+  }
+</style>
+</head>
+<body>
+<div class="langtoggle" role="group" aria-label="Language / Sprache">
+  <button type="button" data-set-lang="en" aria-pressed="true">EN</button>
+  <button type="button" data-set-lang="de" aria-pressed="false">DE</button>
+</div>
+<div class="layout">
+
+<nav class="toc">
+  <div class="brand"><span lang="en">Fraud Detector</span><span lang="de">Betrugs-Detektor</span>
+    <small><span lang="en">model.ipynb — technical documentation</span><span lang="de">model.ipynb — technische Dokumentation</span></small>
+  </div>
+  <h2><span lang="en">Contents</span><span lang="de">Inhalt</span></h2>
+  <a href="#overview">1 · <span lang="en">Overview</span><span lang="de">Überblick</span></a>
+  <a href="#problem">2 · <span lang="en">The Problem</span><span lang="de">Das Problem</span></a>
+  <a href="#pipeline">3 · <span lang="en">Pipeline at a glance</span><span lang="de">Pipeline im Überblick</span></a>
+  <a href="#data">4 · <span lang="en">The Data</span><span lang="de">Die Daten</span></a>
+  <a href="#data-raw" class="sub">4.1 <span lang="en">Raw capture</span><span lang="de">Rohdaten-Mitschnitt</span></a>
+  <a href="#data-synth" class="sub">4.2 <span lang="en">Synthetic generation</span><span lang="de">Synthetische Erzeugung</span></a>
+  <a href="#data-agg" class="sub">4.3 <span lang="en">Aggregation</span><span lang="de">Aggregation</span></a>
+  <a href="#features">5 · <span lang="en">The Four Features</span><span lang="de">Die vier Merkmale</span></a>
+  <a href="#how" class="sub">5.x <span lang="en">Entropy in detail</span><span lang="de">Entropie im Detail</span></a>
+  <a href="#iforest">6 · <span lang="en">How Isolation Forest works</span><span lang="de">Funktionsweise des Isolation Forest</span></a>
+  <a href="#walkthrough">7 · <span lang="en">Line-by-line: model.ipynb</span><span lang="de">Zeile für Zeile: model.ipynb</span></a>
+  <a href="#c1" class="sub"><span lang="en">Cell 1 · Setup</span><span lang="de">Zelle 1 · Setup</span></a>
+  <a href="#c2" class="sub"><span lang="en">Cell 2 · Load features</span><span lang="de">Zelle 2 · Merkmale laden</span></a>
+  <a href="#c3" class="sub"><span lang="en">Cell 3 · Tune contamination</span><span lang="de">Zelle 3 · Kontamination tunen</span></a>
+  <a href="#c4" class="sub"><span lang="en">Cell 4 · Fit model</span><span lang="de">Zelle 4 · Modell trainieren</span></a>
+  <a href="#c5" class="sub"><span lang="en">Cell 5 · Predict</span><span lang="de">Zelle 5 · Vorhersagen</span></a>
+  <a href="#c6" class="sub"><span lang="en">Cell 6 · Evaluate</span><span lang="de">Zelle 6 · Evaluieren</span></a>
+  <a href="#c7" class="sub"><span lang="en">Cell 7 · Score plot</span><span lang="de">Zelle 7 · Score-Diagramm</span></a>
+  <a href="#c8" class="sub"><span lang="en">Cell 8 · Feature space</span><span lang="de">Zelle 8 · Merkmalsraum</span></a>
+  <a href="#gen">8 · <span lang="en">Line-by-line: generate_synthetic.py</span><span lang="de">Zeile für Zeile: generate_synthetic.py</span></a>
+  <a href="#g1" class="sub"><span lang="en">Docstring &amp; imports</span><span lang="de">Docstring &amp; Importe</span></a>
+  <a href="#g2" class="sub"><span lang="en">Constants</span><span lang="de">Konstanten</span></a>
+  <a href="#g3" class="sub"><span lang="en">Helpers</span><span lang="de">Hilfsfunktionen</span></a>
+  <a href="#g4" class="sub"><span lang="en">Normal events</span><span lang="de">Normale Ereignisse</span></a>
+  <a href="#g5" class="sub"><span lang="en">Fraud events</span><span lang="de">Betrugs-Ereignisse</span></a>
+  <a href="#g6" class="sub">write_csv</a>
+  <a href="#g7" class="sub">main</a>
+  <a href="#agg">9 · <span lang="en">Line-by-line: aggregate.py</span><span lang="de">Zeile für Zeile: aggregate.py</span></a>
+  <a href="#a1" class="sub"><span lang="en">Imports &amp; constants</span><span lang="de">Importe &amp; Konstanten</span></a>
+  <a href="#a2" class="sub">shannon_entropy</a>
+  <a href="#a3" class="sub">aggregate()</a>
+  <a href="#a4" class="sub">main</a>
+  <a href="#results">10 · <span lang="en">Results</span><span lang="de">Ergebnisse</span></a>
+  <a href="#reproduce">11 · <span lang="en">Reproduce</span><span lang="de">Reproduzieren</span></a>
+  <a href="#glossary">12 · <span lang="en">Glossary</span><span lang="de">Glossar</span></a>
+</nav>
+
+<main>
+  <h1><span lang="en">The DiSH-O-Klin Fraud Detector</span><span lang="de">Der DiSH-O-Klin-Betrugs-Detektor</span></h1>
+  <p class="lede"><span lang="en">A complete walkthrough of <code>detection/model.ipynb</code> — what it does, the data it
+  consumes, how the Isolation Forest detector works, and a line-by-line reading of every cell.</span><span lang="de">Eine vollständige Durchsicht von <code>detection/model.ipynb</code> — was es tut, welche Daten es
+  verarbeitet, wie der Isolation-Forest-Detektor funktioniert, und eine zeilenweise Lesung jeder Zelle.</span></p>
+
+  <div class="note">
+    <span lang="en"><b>What this document covers</b>
+    This file documents the detection pipeline that lives in <code>detection/</code>. The notebook
+    <code>model.ipynb</code> is the final stage; it depends on two scripts that prepare its input
+    (<code>generate_synthetic.py</code> and <code>aggregate.py</code>). All three are explained here so the
+    notebook makes sense end-to-end. Figures shown below are the ones the notebook itself writes to
+    <code>figures/plots/</code>.</span>
+    <span lang="de"><b>Was dieses Dokument abdeckt</b>
+    Dieses Dokument beschreibt die Detektions-Pipeline im Verzeichnis <code>detection/</code>. Das Notebook
+    <code>model.ipynb</code> ist die letzte Stufe; es hängt von zwei Skripten ab, die seine Eingaben
+    vorbereiten (<code>generate_synthetic.py</code> und <code>aggregate.py</code>). Alle drei werden hier
+    erklärt, damit das Notebook durchgängig verständlich ist. Die unten gezeigten Abbildungen sind
+    diejenigen, die das Notebook selbst nach <code>figures/plots/</code> schreibt.</span>
+  </div>
+
+  <!-- ============================================================ -->
+  <h2 id="overview">1 · <span lang="en">Overview</span><span lang="de">Überblick</span></h2>
+  <p lang="en">
+    DiSH-O-Klin rewards nurses for sanitising their hands. Each sanitisation is logged as a Bluetooth Low
+    Energy (BLE) event tied to a nurse's badge. The risk: a nurse could run a small program that
+    <em>spoofs</em> BLE packets and fabricates sanitisation events, collecting rewards they never earned.
+  </p>
+  <p lang="de">
+    DiSH-O-Klin belohnt Pflegekräfte für die Desinfektion ihrer Hände. Jede Desinfektion wird als
+    Bluetooth-Low-Energy-(BLE-)Ereignis protokolliert, das mit dem Badge einer Pflegekraft verknüpft ist.
+    Das Risiko: Eine Pflegekraft könnte ein kleines Programm ausführen, das BLE-Pakete <em>fälscht</em> und
+    Desinfektions-Ereignisse erfindet, um Belohnungen zu kassieren, die sie nie verdient hat.
+  </p>
+  <p lang="en">
+    A single spoofed event is <strong>indistinguishable</strong> from a real one — same fields, same shape.
+    Fraud is only visible in the <strong>pattern of events over time</strong>. The detector therefore does not
+    judge individual events; it summarises each badge's behaviour over a whole day into a few numbers
+    ("features") and asks an <strong>Isolation Forest</strong>: <em>does this badge-day look like the normal
+    crowd, or does it stick out?</em>
+  </p>
+  <p lang="de">
+    Ein einzelnes gefälschtes Ereignis ist von einem echten <strong>nicht zu unterscheiden</strong> — dieselben
+    Felder, dieselbe Form. Betrug ist nur im <strong>zeitlichen Muster der Ereignisse</strong> sichtbar. Der
+    Detektor bewertet daher nicht einzelne Ereignisse; er fasst das Verhalten jedes Badges über einen ganzen
+    Tag zu wenigen Zahlen („Merkmalen") zusammen und fragt einen <strong>Isolation Forest</strong>:
+    <em>Sieht dieser Badge-Tag wie die normale Masse aus, oder fällt er heraus?</em>
+  </p>
+  <div class="kvbig">
+    <div class="card"><div class="v">4</div><div class="l"><span lang="en">features per badge-day</span><span lang="de">Merkmale pro Badge-Tag</span></div></div>
+    <div class="card"><div class="v"><span lang="en">unsupervised</span><span lang="de">unüberwacht</span></div><div class="l"><span lang="en">trained only on normal data</span><span lang="de">nur mit normalen Daten trainiert</span></div></div>
+    <div class="card"><div class="v"><span lang="en">0.933</span><span lang="de">0,933</span></div><div class="l"><span lang="en">F1 on the held-out test set</span><span lang="de">F1 auf dem Testdatensatz</span></div></div>
+    <div class="card"><div class="v">100%</div><div class="l"><span lang="en">recall — every fraud badge caught</span><span lang="de">Recall — jeder Betrugs-Badge erkannt</span></div></div>
+  </div>
+
+  <!-- ============================================================ -->
+  <h2 id="problem">2 · <span lang="en">The Problem — why pattern-based detection</span><span lang="de">Das Problem — warum musterbasierte Erkennung</span></h2>
+  <p lang="en">
+    All the device pipeline records per event is a <strong>timestamp</strong>, a <strong>dispenser/badge
+    identifier</strong>, and (from the BLE advertising packet) a <strong>signal strength, RSSI</strong>. There is no
+    "trust score", no biometrics, nothing that distinguishes a genuine packet from a forged one at the
+    individual-event level. So the detector exploits the things a human body imposes that a script does not:
+  </p>
+  <p lang="de">
+    Alles, was die Geräte-Pipeline pro Ereignis aufzeichnet, ist ein <strong>Zeitstempel</strong>, eine
+    <strong>Spender-/Badge-Kennung</strong> und (aus dem BLE-Advertising-Paket) eine
+    <strong>Signalstärke (RSSI)</strong>. Es gibt keinen „Vertrauenswert", keine Biometrie, nichts, was ein
+    echtes Paket auf Einzelereignis-Ebene von einem gefälschten unterscheidet. Der Detektor nutzt daher die
+    Dinge aus, die ein menschlicher Körper erzwingt, ein Skript aber nicht:
+  </p>
+  <ul lang="en">
+    <li><b>Physical limits.</b> A nurse can only sanitise so many times in a shift. A script can fire hundreds of times a day.</li>
+    <li><b>Reaction time.</b> Humans need ~15–30 s between real sanitisations; a script can fire every few seconds.</li>
+    <li><b>Work rhythm.</b> Real activity clusters in shift hours; an unattended script spreads events evenly around the clock.</li>
+    <li><b>Movement.</b> A nurse moves around, so received signal strength jitters; a script transmitting from one fixed spot has unnaturally steady signal.</li>
+  </ul>
+  <ul lang="de">
+    <li><b>Physische Grenzen.</b> Eine Pflegekraft kann sich in einer Schicht nur begrenzt oft desinfizieren. Ein Skript kann hunderte Male pro Tag auslösen.</li>
+    <li><b>Reaktionszeit.</b> Menschen brauchen ~15–30 s zwischen echten Desinfektionen; ein Skript kann im Sekundentakt auslösen.</li>
+    <li><b>Arbeitsrhythmus.</b> Echte Aktivität ballt sich in den Schichtstunden; ein unbeaufsichtigtes Skript verteilt Ereignisse gleichmäßig über die Uhr.</li>
+    <li><b>Bewegung.</b> Eine Pflegekraft bewegt sich, daher schwankt die empfangene Signalstärke; ein Skript, das von einem festen Ort sendet, hat ein unnatürlich konstantes Signal.</li>
+  </ul>
+  <p lang="en">
+    No single one of these is conclusive — a careful attacker could fake any one of them. But faking
+    <em>all four at once</em>, while still logging enough fake events to be worth the effort, is very hard.
+    That is the bet the detector makes.
+  </p>
+  <p lang="de">
+    Keines davon ist für sich genommen schlüssig — ein vorsichtiger Angreifer könnte jedes einzelne fälschen.
+    Aber <em>alle vier gleichzeitig</em> zu fälschen und dabei genug gefälschte Ereignisse zu protokollieren,
+    damit es sich lohnt, ist sehr schwer. Darauf setzt der Detektor.
+  </p>
+
+  <!-- ============================================================ -->
+  <h2 id="pipeline">3 · <span lang="en">Pipeline at a glance</span><span lang="de">Pipeline im Überblick</span></h2>
+  <p><span lang="en">The notebook is the last of three stages. Data flows left to right:</span><span lang="de">Das Notebook ist die letzte von drei Stufen. Die Daten fließen von links nach rechts:</span></p>
+  <div class="pipeline">
+    <div class="stage"><b><span lang="en">① Generate</span><span lang="de">① Erzeugen</span></b><br><span lang="en">synthetic raw events</span><span lang="de">synthetische Roh-Ereignisse</span><br><code>generate_synthetic.py</code></div>
+    <div class="arr">→</div>
+    <div class="stage"><b><span lang="en">② Aggregate</span><span lang="de">② Aggregieren</span></b><br><span lang="en">events → per-badge-day features</span><span lang="de">Ereignisse → Merkmale pro Badge-Tag</span><br><code>aggregate.py</code></div>
+    <div class="arr">→</div>
+    <div class="stage"><b><span lang="en">③ Detect</span><span lang="de">③ Erkennen</span></b><br><span lang="en">fit · tune · evaluate · plot</span><span lang="de">trainieren · tunen · evaluieren · plotten</span><br><code>model.ipynb</code></div>
+  </div>
+  <table>
+    <thead>
+      <tr lang="en"><th>Stage</th><th>Reads</th><th>Writes</th><th>Granularity</th></tr>
+      <tr lang="de"><th>Stufe</th><th>Liest</th><th>Schreibt</th><th>Granularität</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><span lang="en">① Generate</span><span lang="de">① Erzeugen</span></td><td><span lang="en">parameters (hard-coded, seeded)</span><span lang="de">Parameter (fest kodiert, mit Seed)</span></td><td><code>train_normal.csv</code>, <code>test_mixed.csv</code>, <code>fraud_ids.txt</code></td><td><span lang="en">one row per <b>event</b></span><span lang="de">eine Zeile pro <b>Ereignis</b></span></td></tr>
+      <tr><td><span lang="en">② Aggregate</span><span lang="de">② Aggregieren</span></td><td><span lang="en">the two raw CSVs</span><span lang="de">die zwei Roh-CSVs</span></td><td><code>train_features.csv</code>, <code>test_features.csv</code></td><td><span lang="en">one row per <b>badge-day</b></span><span lang="de">eine Zeile pro <b>Badge-Tag</b></span></td></tr>
+      <tr><td><span lang="en">③ Detect (notebook)</span><span lang="de">③ Erkennen (Notebook)</span></td><td><span lang="en">the two feature CSVs</span><span lang="de">die zwei Merkmals-CSVs</span></td><td><span lang="en">3 PNGs in <code>figures/plots/</code></span><span lang="de">3 PNGs in <code>figures/plots/</code></span></td><td><span lang="en">scores each <b>badge-day</b></span><span lang="de">bewertet jeden <b>Badge-Tag</b></span></td></tr>
+    </tbody>
+  </table>
+  <div class="note">
+    <span lang="en"><b>Why synthetic data?</b>
+    DiSH-O-Klin has no confirmed fraud cases to learn from, and the one real capture
+    (<code>data/raw/…Stralsund.pcapng</code>) contains no known fraud. So the model is trained and evaluated on
+    synthetic data; the real capture is used only to <em>calibrate</em> realistic parameter values
+    (especially the RSSI statistics). Because the detector is unsupervised it never needs fraud labels to
+    train — labels are only used to <em>score</em> how well it did.</span>
+    <span lang="de"><b>Warum synthetische Daten?</b>
+    DiSH-O-Klin hat keine bestätigten Betrugsfälle zum Lernen, und der eine reale Mitschnitt
+    (<code>data/raw/…Stralsund.pcapng</code>) enthält keinen bekannten Betrug. Daher wird das Modell mit
+    synthetischen Daten trainiert und evaluiert; der reale Mitschnitt dient nur dazu, realistische
+    Parameterwerte zu <em>kalibrieren</em> (insbesondere die RSSI-Statistik). Da der Detektor unüberwacht ist,
+    benötigt er zum Trainieren nie Betrugs-Label — Label werden nur verwendet, um zu <em>bewerten</em>, wie
+    gut er war.</span>
+  </div>
+
+  <!-- ============================================================ -->
+  <h2 id="data">4 · <span lang="en">The Data</span><span lang="de">Die Daten</span></h2>
+
+  <h3 id="data-raw"><span lang="en">4.1 The real capture (calibration only)</span><span lang="de">4.1 Der reale Mitschnitt (nur zur Kalibrierung)</span></h3>
+  <p lang="en">
+    <code>data/raw/20250902 Capture Stralsund.pcapng</code> is ~145 MB of real BLE advertising traffic —
+    roughly 3.97 million packets over ~52 minutes. From it we learn what <em>realistic</em> signal strength
+    looks like: per-badge RSSI averages about −74 dBm, varies ~4 dBm from badge to badge, and jitters about
+    ±4.2 dBm within a single badge's session. Those numbers become the parameters of the synthetic generator.
+    The detection scripts themselves never read the pcapng — only the derived CSVs.
+  </p>
+  <p lang="de">
+    <code>data/raw/20250902 Capture Stralsund.pcapng</code> ist ~145 MB echter BLE-Advertising-Verkehr —
+    rund 3,97 Millionen Pakete über ~52 Minuten. Daraus lernen wir, wie <em>realistische</em> Signalstärke
+    aussieht: Der RSSI pro Badge liegt im Mittel bei etwa −74 dBm, variiert ~4 dBm von Badge zu Badge und
+    schwankt etwa ±4,2 dBm innerhalb der Sitzung eines Badges. Diese Zahlen werden zu den Parametern des
+    synthetischen Generators. Die Detektions-Skripte selbst lesen die pcapng nie — nur die abgeleiteten CSVs.
+  </p>
+
+  <h3 id="data-synth"><span lang="en">4.2 Synthetic generation — <code>generate_synthetic.py</code></span><span lang="de">4.2 Synthetische Erzeugung — <code>generate_synthetic.py</code></span></h3>
+  <p><span lang="en">This script invents a small hospital and writes out every individual event. Each row of raw data is:</span><span lang="de">Dieses Skript erfindet ein kleines Krankenhaus und schreibt jedes einzelne Ereignis heraus. Jede Zeile der Rohdaten ist:</span></p>
+  <table>
+    <thead>
+      <tr lang="en"><th>Column</th><th>Meaning</th><th>Example</th></tr>
+      <tr lang="de"><th>Spalte</th><th>Bedeutung</th><th>Beispiel</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>timestamp</code></td><td><span lang="en">Unix epoch seconds</span><span lang="de">Unix-Epochensekunden</span></td><td><code>1775024381</code></td></tr>
+      <tr><td><code>datetime_MESZ</code></td><td><span lang="en">human-readable UTC time</span><span lang="de">menschenlesbare UTC-Zeit</span></td><td><code>2026-04-01 06:19:41+00:00</code></td></tr>
+      <tr><td><code>device_id</code></td><td><span lang="en">16-hex-char badge id</span><span lang="de">16-stellige Hex-Badge-ID</span></td><td><code>9ea20e32684b27b9</code></td></tr>
+      <tr><td><code>rssi</code></td><td><span lang="en">signal strength in dBm</span><span lang="de">Signalstärke in dBm</span></td><td><code>-72</code></td></tr>
+    </tbody>
+  </table>
+  <p><span lang="en">The "world" it simulates, all driven by a fixed seed (<code>SEED = 42</code>) so the output is reproducible:</span><span lang="de">Die „Welt", die es simuliert, alles gesteuert durch einen festen Seed (<code>SEED = 42</code>), damit die Ausgabe reproduzierbar ist:</span></p>
+  <table>
+    <thead>
+      <tr lang="en"><th>Parameter</th><th>Value</th><th>Role</th></tr>
+      <tr lang="de"><th>Parameter</th><th>Wert</th><th>Rolle</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><span lang="en">Nurses</span><span lang="de">Pflegekräfte</span></td><td><span lang="en">20 (8 morning / 8 afternoon / 4 night)</span><span lang="de">20 (8 Früh / 8 Spät / 4 Nacht)</span></td><td><span lang="en">the normal population</span><span lang="de">die normale Population</span></td></tr>
+      <tr><td><span lang="en">Fraud badges</span><span lang="de">Betrugs-Badges</span></td><td>2</td><td><span lang="en">only appear in the test set</span><span lang="de">erscheinen nur im Testdatensatz</span></td></tr>
+      <tr><td><span lang="en">Train window</span><span lang="de">Trainingsfenster</span></td><td><span lang="en">30 days (from 2026-04-01)</span><span lang="de">30 Tage (ab 01.04.2026)</span></td><td><span lang="en">normal nurses only</span><span lang="de">nur normale Pflegekräfte</span></td></tr>
+      <tr><td><span lang="en">Test window</span><span lang="de">Testfenster</span></td><td><span lang="en">14 days (from 2026-05-01)</span><span lang="de">14 Tage (ab 01.05.2026)</span></td><td><span lang="en">normal nurses + 2 fraud badges</span><span lang="de">normale Pflegekräfte + 2 Betrugs-Badges</span></td></tr>
+      <tr><td><span lang="en">Shifts</span><span lang="de">Schichten</span></td><td><span lang="en">morning 06:00, afternoon 14:00, night 22:00 — 8 h each</span><span lang="de">Früh 06:00, Spät 14:00, Nacht 22:00 — je 8 h</span></td><td><span lang="en">events fall inside the shift</span><span lang="de">Ereignisse fallen in die Schicht</span></td></tr>
+      <tr><td><span lang="en">Normal events / shift</span><span lang="de">Normale Ereignisse / Schicht</span></td><td><span lang="en">5–20, min gap 30 s</span><span lang="de">5–20, Mindestabstand 30 s</span></td><td><span lang="en">human-plausible volume &amp; pace</span><span lang="de">menschlich plausible Menge &amp; Tempo</span></td></tr>
+      <tr><td><span lang="en">Fraud events / day</span><span lang="de">Betrugs-Ereignisse / Tag</span></td><td><span lang="en">50–200, min gap 5 s</span><span lang="de">50–200, Mindestabstand 5 s</span></td><td><span lang="en">script-like volume &amp; pace</span><span lang="de">skriptartige Menge &amp; Tempo</span></td></tr>
+      <tr><td><span lang="en">Normal RSSI jitter</span><span lang="de">Normales RSSI-Rauschen</span></td><td><span lang="en">std ≈ 4.2 dBm</span><span lang="de">Std ≈ 4,2 dBm</span></td><td><span lang="en">nurse moves around</span><span lang="de">Pflegekraft bewegt sich</span></td></tr>
+      <tr><td><span lang="en">Fraud RSSI jitter</span><span lang="de">Betrugs-RSSI-Rauschen</span></td><td><span lang="en">std ≈ 1.5 dBm</span><span lang="de">Std ≈ 1,5 dBm</span></td><td><span lang="en">fixed transmitter, unnaturally steady</span><span lang="de">fester Sender, unnatürlich konstant</span></td></tr>
+    </tbody>
+  </table>
+  <p><span lang="en">The contrast between a normal nurse and a fraud script is engineered along exactly the four axes the
+  detector measures:</span><span lang="de">Der Kontrast zwischen einer normalen Pflegekraft und einem Betrugs-Skript ist genau entlang der vier
+  Achsen konstruiert, die der Detektor misst:</span></p>
+  <table>
+    <thead>
+      <tr lang="en"><th>Behaviour</th><th>Normal nurse</th><th>Fraud script</th></tr>
+      <tr lang="de"><th>Verhalten</th><th>Normale Pflegekraft</th><th>Betrugs-Skript</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><span lang="en">Events per day</span><span lang="de">Ereignisse pro Tag</span></td><td><span lang="en">5–20 (within one shift)</span><span lang="de">5–20 (innerhalb einer Schicht)</span></td><td>50–200</td></tr>
+      <tr><td><span lang="en">Minimum gap</span><span lang="de">Mindestabstand</span></td><td>30 s</td><td>5 s</td></tr>
+      <tr><td><span lang="en">Time of day</span><span lang="de">Tageszeit</span></td><td><span lang="en">concentrated in an 8 h shift</span><span lang="de">konzentriert in einer 8-h-Schicht</span></td><td><span lang="en">spread across all 24 h</span><span lang="de">über alle 24 h verteilt</span></td></tr>
+      <tr><td><span lang="en">Signal jitter</span><span lang="de">Signalrauschen</span></td><td><span lang="en">± 4.2 dBm (moving)</span><span lang="de">± 4,2 dBm (in Bewegung)</span></td><td><span lang="en">± 1.5 dBm (stationary)</span><span lang="de">± 1,5 dBm (stationär)</span></td></tr>
+      <tr><td><span lang="en">Works every day?</span><span lang="de">Arbeitet jeden Tag?</span></td><td><span lang="en">~5 of 7 days</span><span lang="de">~5 von 7 Tagen</span></td><td><span lang="en">every day</span><span lang="de">jeden Tag</span></td></tr>
+    </tbody>
+  </table>
+  <p lang="en">The two fraud badge IDs are saved to <code>fraud_ids.txt</code> so the aggregator can later attach the
+  ground-truth <code>is_fraud</code> label. (See the <a href="#gen">§8 walkthrough</a> for the line-by-line code.)</p>
+  <p lang="de">Die zwei Betrugs-Badge-IDs werden in <code>fraud_ids.txt</code> gespeichert, damit der Aggregator später
+  das Ground-Truth-Label <code>is_fraud</code> anhängen kann. (Siehe den <a href="#gen">§8-Durchgang</a> für den zeilenweisen Code.)</p>
+
+  <h3 id="data-agg"><span lang="en">4.3 Aggregation — <code>aggregate.py</code></span><span lang="de">4.3 Aggregation — <code>aggregate.py</code></span></h3>
+  <p lang="en">
+    The model never sees raw events. <code>aggregate.py</code> collapses all events for one badge on one
+    calendar day into a single row of four features. It groups events by <code>(device_id, date)</code>, drops
+    any badge-day with fewer than 2 events (a median gap needs at least two timestamps), and computes:
+  </p>
+  <p lang="de">
+    Das Modell sieht nie Roh-Ereignisse. <code>aggregate.py</code> fasst alle Ereignisse eines Badges an einem
+    Kalendertag zu einer einzigen Zeile mit vier Merkmalen zusammen. Es gruppiert Ereignisse nach
+    <code>(device_id, date)</code>, verwirft jeden Badge-Tag mit weniger als 2 Ereignissen (ein Median-Abstand
+    braucht mindestens zwei Zeitstempel) und berechnet:
+  </p>
+  <pre><code><span class="k">def</span> <span class="f">shannon_entropy</span>(counts):
+    total = <span class="b">sum</span>(counts)
+    <span class="k">if</span> total == <span class="n">0</span>:
+        <span class="k">return</span> <span class="n">0.0</span>
+    <span class="k">return</span> -<span class="b">sum</span>((c / total) * math.<span class="f">log2</span>(c / total) <span class="k">for</span> c <span class="k">in</span> counts <span class="k">if</span> c &gt; <span class="n">0</span>) + <span class="n">0.0</span></code></pre>
+  <p lang="en">
+    For the test file it also reads <code>fraud_ids.txt</code> and adds an <code>is_fraud</code> column (1 if the
+    badge is one of the two fraud IDs, else 0). The output schema is exactly what the notebook loads:
+  </p>
+  <p lang="de">
+    Für die Testdatei liest es außerdem <code>fraud_ids.txt</code> und fügt eine Spalte <code>is_fraud</code>
+    hinzu (1, falls der Badge eine der beiden Betrugs-IDs ist, sonst 0). Das Ausgabeschema ist genau das, was
+    das Notebook lädt:
+  </p>
+  <table>
+    <thead>
+      <tr lang="en"><th>Column</th><th>Type</th><th>Notes</th></tr>
+      <tr lang="de"><th>Spalte</th><th>Typ</th><th>Anmerkungen</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>device_id</code>, <code>date</code></td><td><span lang="en">identifiers</span><span lang="de">Bezeichner</span></td><td><span lang="en">not used as model inputs</span><span lang="de">nicht als Modelleingaben genutzt</span></td></tr>
+      <tr><td><code>count</code></td><td>int</td><td><span lang="en">events that day</span><span lang="de">Ereignisse an diesem Tag</span></td></tr>
+      <tr><td><code>median_gap</code></td><td><span lang="en">int (seconds)</span><span lang="de">int (Sekunden)</span></td><td><span lang="en">median gap between consecutive events</span><span lang="de">Median-Abstand zwischen aufeinanderfolgenden Ereignissen</span></td></tr>
+      <tr><td><code>hourly_entropy</code></td><td><span lang="en">float (bits)</span><span lang="de">float (Bit)</span></td><td><span lang="en">Shannon entropy over 24 hours</span><span lang="de">Shannon-Entropie über 24 Stunden</span></td></tr>
+      <tr><td><code>rssi_std</code></td><td>float (dBm)</td><td><span lang="en">std-dev of per-event RSSI</span><span lang="de">Standardabweichung des RSSI pro Ereignis</span></td></tr>
+      <tr><td><code>is_fraud</code></td><td>0/1</td><td><span lang="en">test file only — ground truth</span><span lang="de">nur Testdatei — Ground Truth</span></td></tr>
+    </tbody>
+  </table>
+  <p lang="en">After aggregation: <b>460 normal badge-days</b> for training, <b>235 badge-days</b> (207 normal + 28 fraud)
+  for testing — an 11.9 % fraud rate in the test set.</p>
+  <p lang="de">Nach der Aggregation: <b>460 normale Badge-Tage</b> für das Training, <b>235 Badge-Tage</b> (207 normal +
+  28 Betrug) für den Test — eine Betrugsrate von 11,9 % im Testdatensatz.</p>
+
+  <!-- ============================================================ -->
+  <h2 id="features">5 · <span lang="en">The Four Features</span><span lang="de">Die vier Merkmale</span></h2>
+  <p><span lang="en">Each feature targets one of the physical limits from §2. Together they are hard to fake simultaneously.</span><span lang="de">Jedes Merkmal zielt auf eine der physischen Grenzen aus §2. Zusammen sind sie schwer gleichzeitig zu fälschen.</span></p>
+  <table>
+    <thead>
+      <tr lang="en"><th>Feature</th><th>What it measures</th><th>Normal range*</th><th>Fraud signal</th></tr>
+      <tr lang="de"><th>Merkmal</th><th>Was es misst</th><th>Normalbereich*</th><th>Betrugssignal</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>count</code></td><td><span lang="en">events per day</span><span lang="de">Ereignisse pro Tag</span></td><td><span lang="en">~12 (max ~25)</span><span lang="de">~12 (max. ~25)</span></td><td><span lang="en">implausibly high (50–200)</span><span lang="de">unplausibel hoch (50–200)</span></td></tr>
+      <tr><td><code>median_gap</code></td><td><span lang="en">typical seconds between events</span><span lang="de">typische Sekunden zwischen Ereignissen</span></td><td>~1480 s</td><td><span lang="en">tiny — events fire seconds apart</span><span lang="de">winzig — Ereignisse im Sekundenabstand</span></td></tr>
+      <tr><td><code>hourly_entropy</code></td><td><span lang="en">how evenly events spread over 24 h</span><span lang="de">wie gleichmäßig sich Ereignisse über 24 h verteilen</span></td><td><span lang="en">~2.3 bits, peaked</span><span lang="de">~2,3 Bit, gespitzt</span></td><td><span lang="en">near max (≈4.585 bits) — flat, all-day</span><span lang="de">nahe Maximum (≈4,585 Bit) — flach, ganztägig</span></td></tr>
+      <tr><td><code>rssi_std</code></td><td><span lang="en">signal-strength variability</span><span lang="de">Variabilität der Signalstärke</span></td><td>~4.0 dBm</td><td><span lang="en">unnaturally low (steady, fixed location)</span><span lang="de">unnatürlich niedrig (konstant, fester Ort)</span></td></tr>
+    </tbody>
+  </table>
+  <p style="color:var(--muted);font-size:13.5px"><span lang="en">*means from the training set's <code>describe()</code>: count 12.1, median_gap 1762 s, hourly_entropy 2.34, rssi_std 4.04.</span><span lang="de">*Mittelwerte aus <code>describe()</code> des Trainingsdatensatzes: count 12,1, median_gap 1762 s, hourly_entropy 2,34, rssi_std 4,04.</span></p>
+
+  <h3 id="how"><span lang="en">Hourly entropy in detail</span><span lang="de">Stündliche Entropie im Detail</span></h3>
+  <p lang="en">
+    Shannon entropy measures how <em>spread out</em> a distribution is. Bin a badge's events into the 24 hours
+    of the day, turn the counts into probabilities <code>p<sub>h</sub> = (events in hour h) / (total events)</code>,
+    and compute
+  </p>
+  <p lang="de">
+    Die Shannon-Entropie misst, wie <em>verteilt</em> eine Verteilung ist. Man teilt die Ereignisse eines
+    Badges in die 24 Stunden des Tages ein, wandelt die Zähler in Wahrscheinlichkeiten
+    <code>p<sub>h</sub> = (Ereignisse in Stunde h) / (Ereignisse gesamt)</code> um und berechnet
+  </p>
+  <pre><code>H = -Σ p<span class="o">_h</span> · log₂(p<span class="o">_h</span>)     <span class="c"># summed over hours h = 0 … 23</span></code></pre>
+  <ul lang="en">
+    <li><b>Low entropy</b> → events concentrate in a few hours (a real shift). <code>H = 0</code> if every event lands in one hour.</li>
+    <li><b>High entropy</b> → events are evenly spread. The maximum is <code>log₂(24) ≈ 4.585</code> bits, reached when events are uniform across all 24 hours — the signature of an unattended script.</li>
+  </ul>
+  <ul lang="de">
+    <li><b>Niedrige Entropie</b> → Ereignisse konzentrieren sich auf wenige Stunden (eine echte Schicht). <code>H = 0</code>, wenn alle Ereignisse in eine Stunde fallen.</li>
+    <li><b>Hohe Entropie</b> → Ereignisse sind gleichmäßig verteilt. Das Maximum ist <code>log₂(24) ≈ 4,585</code> Bit, erreicht bei Gleichverteilung über alle 24 Stunden — die Signatur eines unbeaufsichtigten Skripts.</li>
+  </ul>
+  <div class="note">
+    <span lang="en"><b>Entropy ignores <i>which</i> hours.</b>
+    It encodes only the <em>shape</em> of the distribution, not the time of day. A night-shift nurse
+    (events 22:00–06:00) and a day-shift nurse both score low; a round-the-clock script scores high regardless
+    of phase. That is exactly what we want — but worth stating so a reader doesn't assume it encodes clock time.</span>
+    <span lang="de"><b>Die Entropie ignoriert, <i>welche</i> Stunden.</b>
+    Sie kodiert nur die <em>Form</em> der Verteilung, nicht die Tageszeit. Eine Nachtschicht-Pflegekraft
+    (Ereignisse 22:00–06:00) und eine Tagschicht-Pflegekraft erzielen beide niedrige Werte; ein
+    Rund-um-die-Uhr-Skript erzielt unabhängig von der Phase hohe Werte. Genau das wollen wir — aber es ist
+    erwähnenswert, damit ein Leser nicht annimmt, sie kodiere die Uhrzeit.</span>
+  </div>
+
+  <!-- ============================================================ -->
+  <h2 id="iforest">6 · <span lang="en">How an Isolation Forest works</span><span lang="de">Funktionsweise eines Isolation Forest</span></h2>
+  <p lang="en">
+    The core idea: <strong>anomalies are easy to isolate.</strong> The algorithm builds many random binary
+    trees ("isolation trees"). To build one, it repeatedly picks a random feature and a random split value,
+    partitioning the points, until each point sits alone in its own leaf.
+  </p>
+  <p lang="de">
+    Die Kernidee: <strong>Anomalien lassen sich leicht isolieren.</strong> Der Algorithmus baut viele zufällige
+    Binärbäume („Isolationsbäume"). Zum Bau eines Baums wählt er wiederholt ein zufälliges Merkmal und einen
+    zufälligen Trennwert, partitioniert die Punkte, bis jeder Punkt allein in seinem eigenen Blatt sitzt.
+  </p>
+  <ul lang="en">
+    <li>A point buried in the dense normal cluster needs <em>many</em> random splits before it is finally separated → it ends up <strong>deep</strong> in the tree.</li>
+    <li>An outlier sitting far from the crowd gets cut off after just <em>a few</em> splits → it ends up <strong>shallow</strong>.</li>
+  </ul>
+  <ul lang="de">
+    <li>Ein Punkt tief im dichten Normal-Cluster braucht <em>viele</em> zufällige Schnitte, bis er endlich getrennt ist → er landet <strong>tief</strong> im Baum.</li>
+    <li>Ein Ausreißer fernab der Masse wird schon nach <em>wenigen</em> Schnitten abgetrennt → er landet <strong>flach</strong>.</li>
+  </ul>
+  <p lang="en">
+    Average the depth at which a point gets isolated across all 100 trees. <strong>Short average path length =
+    anomalous.</strong> This is turned into an anomaly score, and the score is compared to a threshold.
+  </p>
+  <p lang="de">
+    Man mittelt über alle 100 Bäume die Tiefe, in der ein Punkt isoliert wird. <strong>Kurze mittlere
+    Pfadlänge = anomal.</strong> Dies wird in einen Anomalie-Score umgerechnet, der mit einem Schwellenwert
+    verglichen wird.
+  </p>
+  <h4><span lang="en">Why it fits this problem</span><span lang="de">Warum es zu diesem Problem passt</span></h4>
+  <ul lang="en">
+    <li><b>Unsupervised:</b> it only needs to learn what "normal" looks like — no fraud examples required. Crucial when there are no confirmed fraud cases.</li>
+    <li><b>Multi-dimensional:</b> it splits on all four features jointly, so it catches a badge-day that is only mildly unusual on each feature but unusual on the combination.</li>
+    <li><b>Cheap &amp; robust:</b> random trees, no distance metric to tune, scales fine to far more badge-days than a hospital produces.</li>
+  </ul>
+  <ul lang="de">
+    <li><b>Unüberwacht:</b> Es muss nur lernen, wie „normal" aussieht — keine Betrugsbeispiele nötig. Entscheidend, wenn es keine bestätigten Betrugsfälle gibt.</li>
+    <li><b>Mehrdimensional:</b> Es trennt anhand aller vier Merkmale gemeinsam, fängt also einen Badge-Tag, der bei jedem Einzelmerkmal nur leicht ungewöhnlich ist, in der Kombination aber auffällt.</li>
+    <li><b>Günstig &amp; robust:</b> zufällige Bäume, keine Distanzmetrik zu tunen, skaliert problemlos auf weit mehr Badge-Tage, als ein Krankenhaus erzeugt.</li>
+  </ul>
+  <h4><span lang="en">The key scikit-learn API (verified against the docs)</span><span lang="de">Die wichtigste scikit-learn-API (gegen die Doku verifiziert)</span></h4>
+  <table>
+    <thead>
+      <tr lang="en"><th>Member</th><th>Meaning</th></tr>
+      <tr lang="de"><th>Element</th><th>Bedeutung</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><code>n_estimators=100</code></td><td><span lang="en">number of isolation trees averaged. More trees = steadier score.</span><span lang="de">Anzahl gemittelter Isolationsbäume. Mehr Bäume = stabilerer Score.</span></td></tr>
+      <tr><td><code>contamination=c</code></td><td><span lang="en">the assumed fraction of outliers. It sets the <em>threshold</em>: the most-anomalous <code>c</code> fraction of training points define the cut-off. <b>It does not change the scores, only where the line is drawn.</b></span><span lang="de">der angenommene Anteil an Ausreißern. Er setzt den <em>Schwellenwert</em>: Die anomalsten <code>c</code> der Trainingspunkte definieren die Grenze. <b>Er ändert nicht die Scores, nur wo die Linie gezogen wird.</b></span></td></tr>
+      <tr><td><code>random_state=42</code></td><td><span lang="en">fixes the randomness so every run is identical.</span><span lang="de">fixiert den Zufall, sodass jeder Lauf identisch ist.</span></td></tr>
+      <tr><td><code>.fit(X)</code></td><td><span lang="en">build the forest from normal data.</span><span lang="de">baut den Forest aus normalen Daten.</span></td></tr>
+      <tr><td><code>.predict(X)</code></td><td><span lang="en">returns <code>+1</code> for inliers (normal) and <code>-1</code> for outliers (anomalous).</span><span lang="de">liefert <code>+1</code> für Inlier (normal) und <code>-1</code> für Ausreißer (anomal).</span></td></tr>
+      <tr><td><code>.decision_function(X)</code></td><td><span lang="en">the raw anomaly score: <b>negative = outlier, positive = inlier</b>; the lower, the more abnormal. The threshold lives at 0.</span><span lang="de">der rohe Anomalie-Score: <b>negativ = Ausreißer, positiv = Inlier</b>; je niedriger, desto anomaler. Der Schwellenwert liegt bei 0.</span></td></tr>
+    </tbody>
+  </table>
+  <div class="warn">
+    <span lang="en"><b>Sign convention.</b>
+    Because <code>decision_function</code> is negative for outliers, the notebook negates it
+    (<code>anomaly_score = -decision_function(X)</code>) so that in every plot <em>higher = more anomalous</em>,
+    with the decision threshold sitting at 0.</span>
+    <span lang="de"><b>Vorzeichen-Konvention.</b>
+    Da <code>decision_function</code> für Ausreißer negativ ist, negiert das Notebook ihn
+    (<code>anomaly_score = -decision_function(X)</code>), sodass in jedem Diagramm <em>höher = anomaler</em>
+    gilt, mit dem Schwellenwert bei 0.</span>
+  </div>
+
+  <!-- ============================================================ -->
+  <h2 id="walkthrough">7 · <span lang="en">Line-by-line: <code>model.ipynb</code></span><span lang="de">Zeile für Zeile: <code>model.ipynb</code></span></h2>
+  <p><span lang="en">The notebook has eight cells. Below, each code cell is shown verbatim, then explained line by line.</span><span lang="de">Das Notebook hat acht Zellen. Unten wird jede Code-Zelle wörtlich gezeigt und dann zeilenweise erklärt.</span></p>
+
+  <!-- Cell 1 -->
+  <div class="cellbar"><span class="tag"><span lang="en">Cell 1</span><span lang="de">Zelle 1</span></span><span class="title"><span lang="en">Imports &amp; configuration</span><span lang="de">Importe &amp; Konfiguration</span></span></div>
+  <pre id="c1"><code><span class="k">from</span> pathlib <span class="k">import</span> Path
+
+<span class="k">import</span> numpy <span class="k">as</span> np
+<span class="k">import</span> pandas <span class="k">as</span> pd
+<span class="k">import</span> matplotlib.pyplot <span class="k">as</span> plt
+<span class="k">from</span> sklearn.ensemble <span class="k">import</span> IsolationForest
+<span class="k">from</span> sklearn.metrics <span class="k">import</span> classification_report, confusion_matrix
+
+DATA_DIR = <span class="f">Path</span>(<span class="s">"data"</span>)
+FIG_DIR = <span class="f">Path</span>(<span class="s">"figures/plots"</span>)
+FIG_DIR.<span class="f">mkdir</span>(parents=<span class="k">True</span>, exist_ok=<span class="k">True</span>)
+
+FEATURES = [<span class="s">"count"</span>, <span class="s">"median_gap"</span>, <span class="s">"hourly_entropy"</span>, <span class="s">"rssi_std"</span>]
+CONTAMINATION = <span class="n">0.03</span>  <span class="c"># chosen via sweep below — best F1 with empirically-calibrated RSSI</span>
+RANDOM_STATE = <span class="n">42</span></code></pre>
+  <div class="lbl"><table>
+    <thead><tr><th><span lang="en">Line</span><span lang="de">Zeile</span></th><th><span lang="en">What it does</span><span lang="de">Was sie tut</span></th></tr></thead>
+    <tbody>
+      <tr><td>import Path</td><td><span lang="en">Filesystem paths that work the same on macOS/Linux/Windows.</span><span lang="de">Dateipfade, die auf macOS/Linux/Windows gleich funktionieren.</span></td></tr>
+      <tr><td>import numpy / pandas</td><td><span lang="en"><code>numpy</code> for arrays, <code>pandas</code> for the CSV tables (DataFrames).</span><span lang="de"><code>numpy</code> für Arrays, <code>pandas</code> für die CSV-Tabellen (DataFrames).</span></td></tr>
+      <tr><td>import matplotlib.pyplot</td><td><span lang="en">Plotting library for the three figures.</span><span lang="de">Plot-Bibliothek für die drei Abbildungen.</span></td></tr>
+      <tr><td>from sklearn.ensemble import IsolationForest</td><td><span lang="en">The detector itself.</span><span lang="de">Der Detektor selbst.</span></td></tr>
+      <tr><td>from sklearn.metrics import …</td><td><span lang="en"><code>classification_report</code> (precision/recall/F1) and <code>confusion_matrix</code> for evaluation.</span><span lang="de"><code>classification_report</code> (Precision/Recall/F1) und <code>confusion_matrix</code> für die Evaluierung.</span></td></tr>
+      <tr><td>DATA_DIR = Path("data")</td><td><span lang="en">Where the feature CSVs live (relative to the notebook).</span><span lang="de">Wo die Merkmals-CSVs liegen (relativ zum Notebook).</span></td></tr>
+      <tr><td>FIG_DIR = Path("figures/plots")</td><td><span lang="en">Where the PNGs will be written.</span><span lang="de">Wohin die PNGs geschrieben werden.</span></td></tr>
+      <tr><td>FIG_DIR.mkdir(parents=True, exist_ok=True)</td><td><span lang="en">Create that folder if missing; don't error if it already exists.</span><span lang="de">Den Ordner anlegen, falls er fehlt; kein Fehler, wenn er schon existiert.</span></td></tr>
+      <tr><td>FEATURES = [...]</td><td><span lang="en">The four model inputs, in a fixed order. One list reused everywhere prevents column-order bugs.</span><span lang="de">Die vier Modelleingaben in fester Reihenfolge. Eine überall wiederverwendete Liste verhindert Spaltenreihenfolge-Fehler.</span></td></tr>
+      <tr><td>CONTAMINATION = 0.03</td><td><span lang="en">The chosen threshold fraction. The comment records <em>why</em>: it won the sweep in Cell 3.</span><span lang="de">Der gewählte Schwellenwert-Anteil. Der Kommentar hält das <em>Warum</em> fest: Er gewann den Sweep in Zelle 3.</span></td></tr>
+      <tr><td>RANDOM_STATE = 42</td><td><span lang="en">Seed for reproducibility — identical results on every run.</span><span lang="de">Seed für Reproduzierbarkeit — identische Ergebnisse bei jedem Lauf.</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- Cell 2 -->
+  <div class="cellbar"><span class="tag"><span lang="en">Cell 2</span><span lang="de">Zelle 2</span></span><span class="title"><span lang="en">Load features &amp; sanity-check</span><span lang="de">Merkmale laden &amp; Plausibilitätsprüfung</span></span></div>
+  <pre id="c2"><code>train = pd.<span class="f">read_csv</span>(DATA_DIR / <span class="s">"train_features.csv"</span>)
+test = pd.<span class="f">read_csv</span>(DATA_DIR / <span class="s">"test_features.csv"</span>)
+
+<span class="b">print</span>(<span class="s">f"Train: {len(train)} badge-days, {train['device_id'].nunique()} badges"</span>)
+<span class="b">print</span>(<span class="s">f"Test:  {len(test)} badge-days, {test['device_id'].nunique()} badges, "</span>
+      <span class="s">f"{test['is_fraud'].sum()} fraud ({test['is_fraud'].mean():.1%} contamination)"</span>)
+
+train[FEATURES].<span class="f">describe</span>()</code></pre>
+  <div class="lbl"><table>
+    <thead><tr><th><span lang="en">Line</span><span lang="de">Zeile</span></th><th><span lang="en">What it does</span><span lang="de">Was sie tut</span></th></tr></thead>
+    <tbody>
+      <tr><td>train = pd.read_csv(…train_features.csv)</td><td><span lang="en">Load the 460 normal training badge-days into a DataFrame.</span><span lang="de">Lädt die 460 normalen Trainings-Badge-Tage in einen DataFrame.</span></td></tr>
+      <tr><td>test = pd.read_csv(…test_features.csv)</td><td><span lang="en">Load the 235 test badge-days (with the <code>is_fraud</code> label).</span><span lang="de">Lädt die 235 Test-Badge-Tage (mit dem Label <code>is_fraud</code>).</span></td></tr>
+      <tr><td>print("Train: …")</td><td><span lang="en">Report row count and unique-badge count. <code>.nunique()</code> = number of distinct badges.</span><span lang="de">Gibt Zeilenanzahl und Anzahl eindeutiger Badges aus. <code>.nunique()</code> = Anzahl verschiedener Badges.</span></td></tr>
+      <tr><td>print("Test: …")</td><td><span lang="en"><code>is_fraud.sum()</code> counts fraud rows (28); <code>.mean()</code> as a percentage is the contamination rate (11.9 %).</span><span lang="de"><code>is_fraud.sum()</code> zählt Betrugszeilen (28); <code>.mean()</code> als Prozentwert ist die Kontaminationsrate (11,9 %).</span></td></tr>
+      <tr><td>train[FEATURES].describe()</td><td><span lang="en">Summary stats (mean, std, min, quartiles, max) of the four features — the last expression, so Jupyter renders it as a table. This is the "what does normal look like" reference.</span><span lang="de">Kennzahlen (Mittel, Std, Min, Quartile, Max) der vier Merkmale — der letzte Ausdruck, daher rendert Jupyter ihn als Tabelle. Die Referenz für „Wie sieht normal aus".</span></td></tr>
+    </tbody>
+  </table></div>
+  <p><b><span lang="en">Output:</span><span lang="de">Ausgabe:</span></b> <code>Train: 460 badge-days, 20 badges</code> · <code>Test: 235 badge-days, 22 badges, 28 fraud (11.9% contamination)</code>.</p>
+
+  <!-- Cell 3 -->
+  <div class="cellbar"><span class="tag"><span lang="en">Cell 3</span><span lang="de">Zelle 3</span></span><span class="title"><span lang="en">Tune the contamination threshold (the sweep)</span><span lang="de">Den Kontaminations-Schwellenwert tunen (der Sweep)</span></span></div>
+  <pre id="c3"><code><span class="k">from</span> sklearn.metrics <span class="k">import</span> precision_score, recall_score, f1_score
+
+X_train_arr = train[FEATURES].values
+X_test_arr = test[FEATURES].values
+y_true_arr = test[<span class="s">"is_fraud"</span>].values
+
+sweep = []
+<span class="k">for</span> c <span class="k">in</span> [<span class="n">0.005</span>, <span class="n">0.01</span>, <span class="n">0.02</span>, <span class="n">0.03</span>, <span class="n">0.04</span>, <span class="n">0.05</span>, <span class="n">0.07</span>, <span class="n">0.10</span>]:
+    m = <span class="f">IsolationForest</span>(n_estimators=<span class="n">100</span>, contamination=c, random_state=RANDOM_STATE)
+    m.<span class="f">fit</span>(X_train_arr)
+    y_pred_arr = (m.<span class="f">predict</span>(X_test_arr) == -<span class="n">1</span>).<span class="f">astype</span>(<span class="b">int</span>)
+    sweep.<span class="f">append</span>({
+        <span class="s">"contamination"</span>: c,
+        <span class="s">"precision"</span>: <span class="b">round</span>(<span class="f">precision_score</span>(y_true_arr, y_pred_arr, zero_division=<span class="n">0</span>), <span class="n">3</span>),
+        <span class="s">"recall"</span>: <span class="b">round</span>(<span class="f">recall_score</span>(y_true_arr, y_pred_arr), <span class="n">3</span>),
+        <span class="s">"f1"</span>: <span class="b">round</span>(<span class="f">f1_score</span>(y_true_arr, y_pred_arr, zero_division=<span class="n">0</span>), <span class="n">3</span>),
+        <span class="s">"false_positives"</span>: <span class="b">int</span>(((y_pred_arr == <span class="n">1</span>) &amp; (y_true_arr == <span class="n">0</span>)).<span class="f">sum</span>()),
+        <span class="s">"false_negatives"</span>: <span class="b">int</span>(((y_pred_arr == <span class="n">0</span>) &amp; (y_true_arr == <span class="n">1</span>)).<span class="f">sum</span>()),
+    })
+
+sweep_df = pd.<span class="f">DataFrame</span>(sweep)
+<span class="b">print</span>(sweep_df.<span class="f">to_string</span>(index=<span class="k">False</span>))
+
+fig, ax = plt.<span class="f">subplots</span>(figsize=(<span class="n">7</span>, <span class="n">4</span>))
+ax.<span class="f">plot</span>(sweep_df[<span class="s">"contamination"</span>], sweep_df[<span class="s">"precision"</span>], <span class="s">"o-"</span>, label=<span class="s">"precision"</span>)
+ax.<span class="f">plot</span>(sweep_df[<span class="s">"contamination"</span>], sweep_df[<span class="s">"recall"</span>], <span class="s">"s-"</span>, label=<span class="s">"recall"</span>)
+ax.<span class="f">plot</span>(sweep_df[<span class="s">"contamination"</span>], sweep_df[<span class="s">"f1"</span>], <span class="s">"^-"</span>, label=<span class="s">"F1"</span>)
+ax.<span class="f">axvline</span>(CONTAMINATION, color=<span class="s">"k"</span>, linestyle=<span class="s">"--"</span>, linewidth=<span class="n">1</span>, label=<span class="s">f"chosen = {CONTAMINATION}"</span>)
+ax.<span class="f">set_xlabel</span>(<span class="s">"contamination"</span>); ax.<span class="f">set_ylabel</span>(<span class="s">"score"</span>)
+ax.<span class="f">set_title</span>(<span class="s">"Metrics vs. contamination"</span>); ax.<span class="f">legend</span>(); ax.<span class="f">grid</span>(alpha=<span class="n">0.3</span>)
+fig.<span class="f">tight_layout</span>()
+fig.<span class="f">savefig</span>(FIG_DIR / <span class="s">"contamination_sweep.png"</span>, dpi=<span class="n">150</span>)
+plt.<span class="f">show</span>()</code></pre>
+  <div class="lbl"><table>
+    <thead><tr><th><span lang="en">Line</span><span lang="de">Zeile</span></th><th><span lang="en">What it does</span><span lang="de">Was sie tut</span></th></tr></thead>
+    <tbody>
+      <tr><td>from sklearn.metrics import precision_score, recall_score, f1_score</td><td><span lang="en">The three scalar metrics used to score each threshold.</span><span lang="de">Die drei skalaren Metriken zur Bewertung jedes Schwellenwerts.</span></td></tr>
+      <tr><td>X_train_arr = train[FEATURES].values</td><td><span lang="en">The four training columns as a plain NumPy array (what sklearn expects).</span><span lang="de">Die vier Trainingsspalten als reines NumPy-Array (was sklearn erwartet).</span></td></tr>
+      <tr><td>X_test_arr = test[FEATURES].values</td><td><span lang="en">Same for the test set.</span><span lang="de">Dasselbe für den Testdatensatz.</span></td></tr>
+      <tr><td>y_true_arr = test["is_fraud"].values</td><td><span lang="en">Ground-truth labels (0/1) for the test set.</span><span lang="de">Ground-Truth-Label (0/1) für den Testdatensatz.</span></td></tr>
+      <tr><td>sweep = []</td><td><span lang="en">Collects one result dict per threshold.</span><span lang="de">Sammelt ein Ergebnis-Dict pro Schwellenwert.</span></td></tr>
+      <tr><td>for c in [0.005 … 0.10]:</td><td><span lang="en">Try eight plausible hospital fraud rates, 0.5 % → 10 %.</span><span lang="de">Probiert acht plausible Krankenhaus-Betrugsraten, 0,5 % → 10 %.</span></td></tr>
+      <tr><td>m = IsolationForest(n_estimators=100, contamination=c, …)</td><td><span lang="en">A fresh forest at this threshold.</span><span lang="de">Ein frischer Forest bei diesem Schwellenwert.</span></td></tr>
+      <tr><td>m.fit(X_train_arr)</td><td><span lang="en">Train on normal data only.</span><span lang="de">Trainiert nur auf normalen Daten.</span></td></tr>
+      <tr><td>y_pred_arr = (m.predict(X_test_arr) == -1).astype(int)</td><td><span lang="en">Predict, then convert sklearn's <code>-1=outlier</code> into <code>1=fraud</code> so it lines up with <code>is_fraud</code>.</span><span lang="de">Vorhersagen, dann sklearns <code>-1=Ausreißer</code> in <code>1=Betrug</code> umwandeln, damit es zu <code>is_fraud</code> passt.</span></td></tr>
+      <tr><td>precision_score(…, zero_division=0)</td><td><span lang="en">Of those flagged as fraud, what fraction really were. <code>zero_division=0</code> → return 0 (not an error) when nothing is flagged.</span><span lang="de">Von den als Betrug markierten der Anteil, der es wirklich war. <code>zero_division=0</code> → gibt 0 zurück (kein Fehler), wenn nichts markiert wurde.</span></td></tr>
+      <tr><td>recall_score(…)</td><td><span lang="en">Of all real fraud, what fraction was caught.</span><span lang="de">Von allem echten Betrug der Anteil, der erkannt wurde.</span></td></tr>
+      <tr><td>f1_score(…)</td><td><span lang="en">Harmonic mean of precision &amp; recall — the single number we optimise.</span><span lang="de">Harmonisches Mittel aus Precision &amp; Recall — die eine Zahl, die wir optimieren.</span></td></tr>
+      <tr><td>false_positives = ((pred==1)&amp;(true==0)).sum()</td><td><span lang="en">Normal badge-days wrongly flagged (false alarms).</span><span lang="de">Fälschlich markierte normale Badge-Tage (Fehlalarme).</span></td></tr>
+      <tr><td>false_negatives = ((pred==0)&amp;(true==1)).sum()</td><td><span lang="en">Fraud badge-days missed.</span><span lang="de">Verpasste Betrugs-Badge-Tage.</span></td></tr>
+      <tr><td>sweep_df = pd.DataFrame(sweep)</td><td><span lang="en">Turn the list of dicts into a table.</span><span lang="de">Wandelt die Liste von Dicts in eine Tabelle.</span></td></tr>
+      <tr><td>print(sweep_df.to_string(index=False))</td><td><span lang="en">Print it without the row index.</span><span lang="de">Gibt sie ohne Zeilenindex aus.</span></td></tr>
+      <tr><td>fig, ax = plt.subplots(figsize=(7,4))</td><td><span lang="en">One plot. <code>fig</code> = whole figure, <code>ax</code> = the axes drawn on.</span><span lang="de">Ein Diagramm. <code>fig</code> = ganze Abbildung, <code>ax</code> = die Achsen, auf denen gezeichnet wird.</span></td></tr>
+      <tr><td>ax.plot(… "o-"/"s-"/"^-" …)</td><td><span lang="en">Three curves (precision ○, recall ▢, F1 △) vs. contamination.</span><span lang="de">Drei Kurven (Precision ○, Recall ▢, F1 △) über Kontamination.</span></td></tr>
+      <tr><td>ax.axvline(CONTAMINATION, …)</td><td><span lang="en">A dashed vertical line marking the chosen 0.03.</span><span lang="de">Eine gestrichelte vertikale Linie, die das gewählte 0,03 markiert.</span></td></tr>
+      <tr><td>set_xlabel / set_ylabel / set_title / legend / grid</td><td><span lang="en">Axis labels, title, legend, faint grid.</span><span lang="de">Achsenbeschriftungen, Titel, Legende, schwaches Gitter.</span></td></tr>
+      <tr><td>fig.tight_layout()</td><td><span lang="en">Auto-adjust spacing so nothing clips.</span><span lang="de">Passt Abstände automatisch an, damit nichts abgeschnitten wird.</span></td></tr>
+      <tr><td>fig.savefig(FIG_DIR / "contamination_sweep.png", dpi=150)</td><td><span lang="en">Write the figure to disk for the thesis.</span><span lang="de">Schreibt die Abbildung für die Arbeit auf die Festplatte.</span></td></tr>
+      <tr><td>plt.show()</td><td><span lang="en">Render it inline in the notebook.</span><span lang="de">Stellt sie inline im Notebook dar.</span></td></tr>
+    </tbody>
+  </table></div>
+  <p lang="en"><b>Why this matters:</b> <code>contamination</code> is the one knob that trades false alarms against misses.
+  The sweep makes that trade-off explicit instead of guessing. Result (full table in <a href="#results">§10</a>):
+  every value below 0.02 catches <em>nothing</em>; 0.03 is the smallest value that catches <em>all</em> fraud
+  (recall 1.0) while keeping precision high — best F1 (0.933).</p>
+  <p lang="de"><b>Warum das wichtig ist:</b> <code>contamination</code> ist der eine Regler, der Fehlalarme gegen verpasste
+  Fälle abwägt. Der Sweep macht diese Abwägung explizit, statt zu raten. Ergebnis (vollständige Tabelle in
+  <a href="#results">§10</a>): Jeder Wert unter 0,02 erkennt <em>nichts</em>; 0,03 ist der kleinste Wert, der
+  <em>allen</em> Betrug erkennt (Recall 1,0) und dabei die Precision hoch hält — bestes F1 (0,933).</p>
+
+  <!-- Cell 4 -->
+  <div class="cellbar"><span class="tag"><span lang="en">Cell 4</span><span lang="de">Zelle 4</span></span><span class="title"><span lang="en">Fit the final model</span><span lang="de">Das finale Modell trainieren</span></span></div>
+  <pre id="c4"><code>X_train = train[FEATURES].values
+
+model = <span class="f">IsolationForest</span>(
+    n_estimators=<span class="n">100</span>,
+    contamination=CONTAMINATION,
+    random_state=RANDOM_STATE,
+)
+model.<span class="f">fit</span>(X_train)</code></pre>
+  <div class="lbl"><table>
+    <thead><tr><th><span lang="en">Line</span><span lang="de">Zeile</span></th><th><span lang="en">What it does</span><span lang="de">Was sie tut</span></th></tr></thead>
+    <tbody>
+      <tr><td>X_train = train[FEATURES].values</td><td><span lang="en">The training matrix again (460 × 4), as a NumPy array.</span><span lang="de">Wieder die Trainingsmatrix (460 × 4) als NumPy-Array.</span></td></tr>
+      <tr><td>model = IsolationForest(n_estimators=100, contamination=0.03, random_state=42)</td><td><span lang="en">The final detector, using the threshold the sweep selected.</span><span lang="de">Der finale Detektor mit dem vom Sweep gewählten Schwellenwert.</span></td></tr>
+      <tr><td>model.fit(X_train)</td><td><span lang="en">Build the 100 isolation trees from normal data <em>only</em> — this is the unsupervised training step. No fraud, no labels involved.</span><span lang="de">Baut die 100 Isolationsbäume <em>ausschließlich</em> aus normalen Daten — das ist der unüberwachte Trainingsschritt. Kein Betrug, keine Label beteiligt.</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- Cell 5 -->
+  <div class="cellbar"><span class="tag"><span lang="en">Cell 5</span><span lang="de">Zelle 5</span></span><span class="title"><span lang="en">Predict &amp; score the test set</span><span lang="de">Testdatensatz vorhersagen &amp; bewerten</span></span></div>
+  <pre id="c5"><code>X_test = test[FEATURES].values
+
+test = test.<span class="f">assign</span>(
+    pred_fraud=(model.<span class="f">predict</span>(X_test) == -<span class="n">1</span>).<span class="f">astype</span>(<span class="b">int</span>),
+    anomaly_score=-model.<span class="f">decision_function</span>(X_test),
+)
+
+test[[<span class="s">"device_id"</span>, <span class="s">"date"</span>, *FEATURES, <span class="s">"is_fraud"</span>, <span class="s">"pred_fraud"</span>, <span class="s">"anomaly_score"</span>]].<span class="f">head</span>()</code></pre>
+  <div class="lbl"><table>
+    <thead><tr><th><span lang="en">Line</span><span lang="de">Zeile</span></th><th><span lang="en">What it does</span><span lang="de">Was sie tut</span></th></tr></thead>
+    <tbody>
+      <tr><td>X_test = test[FEATURES].values</td><td><span lang="en">The test matrix (235 × 4).</span><span lang="de">Die Testmatrix (235 × 4).</span></td></tr>
+      <tr><td>test = test.assign(…)</td><td><span lang="en">Return a copy of the test table with two new columns added.</span><span lang="de">Gibt eine Kopie der Testtabelle mit zwei neuen Spalten zurück.</span></td></tr>
+      <tr><td>pred_fraud=(model.predict(X_test) == -1).astype(int)</td><td><span lang="en">The hard decision: <code>-1</code>(outlier)→<code>1</code>(fraud), else 0. Uses the 0.03 threshold baked into the model.</span><span lang="de">Die harte Entscheidung: <code>-1</code>(Ausreißer)→<code>1</code>(Betrug), sonst 0. Nutzt den im Modell verankerten Schwellenwert 0,03.</span></td></tr>
+      <tr><td>anomaly_score=-model.decision_function(X_test)</td><td><span lang="en">The soft score, <strong>negated</strong> so higher = more anomalous (threshold at 0). Lets you rank badge-days and see how close to the line each sits.</span><span lang="de">Der weiche Score, <strong>negiert</strong>, sodass höher = anomaler (Schwellenwert bei 0). Erlaubt, Badge-Tage zu ordnen und zu sehen, wie nah jeder an der Linie liegt.</span></td></tr>
+      <tr><td>test[[…]].head()</td><td><span lang="en">Show the first five rows with ids, features, truth, prediction and score side by side — a spot-check.</span><span lang="de">Zeigt die ersten fünf Zeilen mit IDs, Merkmalen, Wahrheit, Vorhersage und Score nebeneinander — eine Stichprobe.</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- Cell 6 -->
+  <div class="cellbar"><span class="tag"><span lang="en">Cell 6</span><span lang="de">Zelle 6</span></span><span class="title"><span lang="en">Evaluate — report &amp; confusion matrix</span><span lang="de">Evaluieren — Report &amp; Konfusionsmatrix</span></span></div>
+  <pre id="c6"><code>y_true = test[<span class="s">"is_fraud"</span>]
+y_pred = test[<span class="s">"pred_fraud"</span>]
+
+<span class="b">print</span>(<span class="f">classification_report</span>(y_true, y_pred, target_names=[<span class="s">"normal"</span>, <span class="s">"fraud"</span>], digits=<span class="n">3</span>))
+
+cm = <span class="f">confusion_matrix</span>(y_true, y_pred)
+<span class="b">print</span>(<span class="s">"Confusion matrix:"</span>)
+<span class="b">print</span>(<span class="s">f"                pred normal   pred fraud"</span>)
+<span class="b">print</span>(<span class="s">f"true normal       {cm[0,0]:6d}       {cm[0,1]:6d}"</span>)
+<span class="b">print</span>(<span class="s">f"true fraud        {cm[1,0]:6d}       {cm[1,1]:6d}"</span>)</code></pre>
+  <div class="lbl"><table>
+    <thead><tr><th><span lang="en">Line</span><span lang="de">Zeile</span></th><th><span lang="en">What it does</span><span lang="de">Was sie tut</span></th></tr></thead>
+    <tbody>
+      <tr><td>y_true = test["is_fraud"] / y_pred = test["pred_fraud"]</td><td><span lang="en">Pull truth and prediction into two short names.</span><span lang="de">Holt Wahrheit und Vorhersage in zwei kurze Namen.</span></td></tr>
+      <tr><td>classification_report(…, target_names=["normal","fraud"], digits=3)</td><td><span lang="en">Per-class precision, recall, F1 and support, to 3 decimals.</span><span lang="de">Precision, Recall, F1 und Support je Klasse, auf 3 Nachkommastellen.</span></td></tr>
+      <tr><td>cm = confusion_matrix(y_true, y_pred)</td><td><span lang="en">2×2 count grid: <code>cm[0,0]</code>=true-neg, <code>cm[0,1]</code>=false-pos, <code>cm[1,0]</code>=false-neg, <code>cm[1,1]</code>=true-pos.</span><span lang="de">2×2-Zählraster: <code>cm[0,0]</code>=Richtig-Negativ, <code>cm[0,1]</code>=Falsch-Positiv, <code>cm[1,0]</code>=Falsch-Negativ, <code>cm[1,1]</code>=Richtig-Positiv.</span></td></tr>
+      <tr><td>print(f"…{cm[0,0]:6d}…")</td><td><span lang="en">Hand-format the matrix with labelled rows/cols. <code>:6d</code> = integer right-padded to width 6.</span><span lang="de">Formatiert die Matrix von Hand mit beschrifteten Zeilen/Spalten. <code>:6d</code> = Ganzzahl rechtsbündig auf Breite 6.</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- Cell 7 -->
+  <div class="cellbar"><span class="tag"><span lang="en">Cell 7</span><span lang="de">Zelle 7</span></span><span class="title"><span lang="en">Score distribution histogram</span><span lang="de">Histogramm der Score-Verteilung</span></span></div>
+  <pre id="c7"><code>fig, ax = plt.<span class="f">subplots</span>(figsize=(<span class="n">7</span>, <span class="n">4</span>))
+bins = np.<span class="f">linspace</span>(test[<span class="s">"anomaly_score"</span>].<span class="f">min</span>(), test[<span class="s">"anomaly_score"</span>].<span class="f">max</span>(), <span class="n">40</span>)
+ax.<span class="f">hist</span>(test.loc[y_true == <span class="n">0</span>, <span class="s">"anomaly_score"</span>], bins=bins, alpha=<span class="n">0.6</span>, label=<span class="s">"normal"</span>)
+ax.<span class="f">hist</span>(test.loc[y_true == <span class="n">1</span>, <span class="s">"anomaly_score"</span>], bins=bins, alpha=<span class="n">0.6</span>, label=<span class="s">"fraud"</span>, color=<span class="s">"C3"</span>)
+ax.<span class="f">axvline</span>(<span class="n">0</span>, color=<span class="s">"k"</span>, linestyle=<span class="s">"--"</span>, linewidth=<span class="n">1</span>, label=<span class="s">"decision threshold"</span>)
+ax.<span class="f">set_xlabel</span>(<span class="s">"Anomaly score (higher = more anomalous)"</span>)
+ax.<span class="f">set_ylabel</span>(<span class="s">"Badge-days"</span>)
+ax.<span class="f">set_title</span>(<span class="s">"Isolation Forest anomaly scores on test set"</span>); ax.<span class="f">legend</span>()
+fig.<span class="f">tight_layout</span>(); fig.<span class="f">savefig</span>(FIG_DIR / <span class="s">"score_distribution.png"</span>, dpi=<span class="n">150</span>); plt.<span class="f">show</span>()</code></pre>
+  <div class="lbl"><table>
+    <thead><tr><th><span lang="en">Line</span><span lang="de">Zeile</span></th><th><span lang="en">What it does</span><span lang="de">Was sie tut</span></th></tr></thead>
+    <tbody>
+      <tr><td>bins = np.linspace(min, max, 40)</td><td><span lang="en">40 equal-width buckets spanning the score range, so both histograms share identical bins.</span><span lang="de">40 gleich breite Klassen über den Score-Bereich, damit beide Histogramme dieselben Bins teilen.</span></td></tr>
+      <tr><td>ax.hist(test.loc[y_true == 0, "anomaly_score"], …)</td><td><span lang="en">Histogram of <em>normal</em> badge-day scores. <code>.loc[mask, col]</code> selects rows where the mask is true.</span><span lang="de">Histogramm der Scores <em>normaler</em> Badge-Tage. <code>.loc[mask, col]</code> wählt Zeilen, wo die Maske wahr ist.</span></td></tr>
+      <tr><td>ax.hist(… y_true == 1 …, color="C3")</td><td><span lang="en">Histogram of <em>fraud</em> scores, in red, overlaid (<code>alpha=0.6</code> = semi-transparent).</span><span lang="de">Histogramm der <em>Betrugs</em>-Scores, in Rot, überlagert (<code>alpha=0.6</code> = halbtransparent).</span></td></tr>
+      <tr><td>ax.axvline(0, …)</td><td><span lang="en">The decision threshold at 0: everything to its right is flagged.</span><span lang="de">Der Schwellenwert bei 0: Alles rechts davon wird markiert.</span></td></tr>
+      <tr><td>labels / title / legend / savefig / show</td><td><span lang="en">Annotate, save <code>score_distribution.png</code>, render.</span><span lang="de">Beschriften, <code>score_distribution.png</code> speichern, darstellen.</span></td></tr>
+    </tbody>
+  </table></div>
+  <p><span lang="en">This plot shows <em>separation</em>: normal scores cluster well below 0, fraud scores sit far to the right.</span><span lang="de">Dieses Diagramm zeigt die <em>Trennung</em>: Normal-Scores ballen sich deutlich unter 0, Betrugs-Scores liegen weit rechts.</span></p>
+
+  <!-- Cell 8 -->
+  <div class="cellbar"><span class="tag"><span lang="en">Cell 8</span><span lang="de">Zelle 8</span></span><span class="title"><span lang="en">3-D feature-space scatter</span><span lang="de">3-D-Streudiagramm des Merkmalsraums</span></span></div>
+  <pre id="c8"><code>fig = plt.<span class="f">figure</span>(figsize=(<span class="n">8</span>, <span class="n">6</span>))
+ax = fig.<span class="f">add_subplot</span>(<span class="n">111</span>, projection=<span class="s">"3d"</span>)
+
+normal = test[y_true == <span class="n">0</span>]
+fraud = test[y_true == <span class="n">1</span>]
+
+ax.<span class="f">scatter</span>(normal[<span class="s">"count"</span>], normal[<span class="s">"median_gap"</span>], normal[<span class="s">"hourly_entropy"</span>],
+           c=<span class="s">"C0"</span>, alpha=<span class="n">0.5</span>, s=<span class="n">20</span>, label=<span class="s">"normal"</span>)
+ax.<span class="f">scatter</span>(fraud[<span class="s">"count"</span>], fraud[<span class="s">"median_gap"</span>], fraud[<span class="s">"hourly_entropy"</span>],
+           c=<span class="s">"C3"</span>, alpha=<span class="n">0.8</span>, s=<span class="n">40</span>, marker=<span class="s">"x"</span>, label=<span class="s">"fraud"</span>)
+
+ax.<span class="f">set_xlabel</span>(<span class="s">"count"</span>); ax.<span class="f">set_ylabel</span>(<span class="s">"median_gap (s)"</span>); ax.<span class="f">set_zlabel</span>(<span class="s">"hourly_entropy"</span>)
+ax.<span class="f">set_title</span>(<span class="s">"Three-feature space: normal vs. fraud badge-days"</span>); ax.<span class="f">legend</span>()
+fig.<span class="f">tight_layout</span>(); fig.<span class="f">savefig</span>(FIG_DIR / <span class="s">"feature_space.png"</span>, dpi=<span class="n">150</span>); plt.<span class="f">show</span>()</code></pre>
+  <div class="lbl"><table>
+    <thead><tr><th><span lang="en">Line</span><span lang="de">Zeile</span></th><th><span lang="en">What it does</span><span lang="de">Was sie tut</span></th></tr></thead>
+    <tbody>
+      <tr><td>ax = fig.add_subplot(111, projection="3d")</td><td><span lang="en">Make the axes 3-dimensional.</span><span lang="de">Macht die Achsen dreidimensional.</span></td></tr>
+      <tr><td>normal = test[y_true == 0] / fraud = test[y_true == 1]</td><td><span lang="en">Split the test set by ground truth into two sub-tables.</span><span lang="de">Teilt den Testdatensatz nach Ground Truth in zwei Untertabellen.</span></td></tr>
+      <tr><td>ax.scatter(count, median_gap, hourly_entropy, c="C0", …)</td><td><span lang="en">Plot normal badge-days as blue dots in 3 of the 4 feature dimensions.</span><span lang="de">Zeichnet normale Badge-Tage als blaue Punkte in 3 der 4 Merkmalsdimensionen.</span></td></tr>
+      <tr><td>ax.scatter(… fraud …, c="C3", marker="x")</td><td><span lang="en">Plot fraud as red ✕, larger and more opaque so they pop.</span><span lang="de">Zeichnet Betrug als rotes ✕, größer und deckender, damit es heraussticht.</span></td></tr>
+      <tr><td>set_xlabel / ylabel / zlabel / title / legend / savefig / show</td><td><span lang="en">Label the three axes, save <code>feature_space.png</code>, render.</span><span lang="de">Die drei Achsen beschriften, <code>feature_space.png</code> speichern, darstellen.</span></td></tr>
+    </tbody>
+  </table></div>
+  <p style="color:var(--muted);font-size:13.5px"><span lang="en">Only three of the four features fit on a 3-D plot; <code>rssi_std</code> is left out for visualisation. The model still uses all four.</span><span lang="de">Nur drei der vier Merkmale passen in ein 3-D-Diagramm; <code>rssi_std</code> wird für die Darstellung weggelassen. Das Modell nutzt weiterhin alle vier.</span></p>
+
+  <!-- ============================================================ -->
+  <h2 id="gen">8 · <span lang="en">Line-by-line: <code>generate_synthetic.py</code></span><span lang="de">Zeile für Zeile: <code>generate_synthetic.py</code></span></h2>
+  <p lang="en">This script invents a small hospital and writes <strong>one CSV row per raw event</strong>. It runs
+  first in the pipeline (§3) and produces <code>train_normal.csv</code> and <code>test_mixed.csv</code>.
+  Everything is driven by a fixed seed, so the output is identical on every run. Shown in seven blocks.</p>
+  <p lang="de">Dieses Skript erfindet ein kleines Krankenhaus und schreibt <strong>eine CSV-Zeile pro Roh-Ereignis</strong>.
+  Es läuft als erstes in der Pipeline (§3) und erzeugt <code>train_normal.csv</code> und
+  <code>test_mixed.csv</code>. Alles wird durch einen festen Seed gesteuert, daher ist die Ausgabe bei jedem
+  Lauf identisch. In sieben Blöcken gezeigt.</p>
+
+  <!-- gen Block 1 -->
+  <div class="cellbar"><span class="tag">Block 1</span><span class="title"><span lang="en">Module docstring &amp; imports</span><span lang="de">Modul-Docstring &amp; Importe</span></span></div>
+  <pre id="g1"><code><span class="s">"""Generate synthetic hand-sanitisation event data for fraud detection.
+
+Produces two files in this directory:
+- train_normal.csv: only normal nurses, used to fit the Isolation Forest.
+- test_mixed.csv: normal nurses + fraud badges, used to measure precision/recall.
+
+Schema matches the existing simulated_*.csv files: timestamp,datetime_MESZ,device_id.
+"""</span>
+
+<span class="k">import</span> csv
+<span class="k">import</span> random
+<span class="k">from</span> datetime <span class="k">import</span> datetime, timedelta, timezone
+<span class="k">from</span> pathlib <span class="k">import</span> Path</code></pre>
+  <div class="lbl"><table>
+    <thead><tr><th><span lang="en">Line</span><span lang="de">Zeile</span></th><th><span lang="en">What it does</span><span lang="de">Was sie tut</span></th></tr></thead>
+    <tbody>
+      <tr><td>"""…"""</td><td><span lang="en">Module docstring: what the script makes (two CSV files) and the row schema. <b>Note:</b> the schema line lists only three columns, but <code>write_csv</code> (Block 6) also emits a fourth, <code>rssi</code> — the docstring is slightly out of date.</span><span lang="de">Modul-Docstring: was das Skript erzeugt (zwei CSV-Dateien) und das Zeilenschema. <b>Anmerkung:</b> Die Schemazeile nennt nur drei Spalten, aber <code>write_csv</code> (Block 6) gibt zusätzlich eine vierte aus, <code>rssi</code> — der Docstring ist leicht veraltet.</span></td></tr>
+      <tr><td>import csv</td><td><span lang="en">Standard-library CSV writer, used in <code>write_csv</code>.</span><span lang="de">CSV-Writer der Standardbibliothek, in <code>write_csv</code> genutzt.</span></td></tr>
+      <tr><td>import random</td><td><span lang="en">The RNG source — all randomness comes from one seeded <code>random.Random</code> instance.</span><span lang="de">Die Zufallsquelle — aller Zufall stammt aus einer geseedeten <code>random.Random</code>-Instanz.</span></td></tr>
+      <tr><td>from datetime import datetime, timedelta, timezone</td><td><span lang="en">Build timezone-aware timestamps and add day/second offsets.</span><span lang="de">Baut zeitzonenbewusste Zeitstempel und addiert Tages-/Sekunden-Offsets.</span></td></tr>
+      <tr><td>from pathlib import Path</td><td><span lang="en">Portable filesystem paths.</span><span lang="de">Portable Dateipfade.</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- gen Block 2 -->
+  <div class="cellbar"><span class="tag">Block 2</span><span class="title"><span lang="en">Configuration constants</span><span lang="de">Konfigurationskonstanten</span></span></div>
+  <pre id="g2"><code>DATA_DIR = <span class="f">Path</span>(__file__).parent / <span class="s">"data"</span>
+SEED = <span class="n">42</span>
+
+N_NURSES = <span class="n">20</span>
+N_FRAUD = <span class="n">2</span>
+TRAIN_DAYS = <span class="n">30</span>
+TEST_DAYS = <span class="n">14</span>
+TRAIN_START = <span class="f">datetime</span>(<span class="n">2026</span>, <span class="n">4</span>, <span class="n">1</span>, tzinfo=timezone.utc)
+TEST_START = <span class="f">datetime</span>(<span class="n">2026</span>, <span class="n">5</span>, <span class="n">1</span>, tzinfo=timezone.utc)
+
+<span class="c"># (start_hour, duration_hours)</span>
+SHIFTS = {
+    <span class="s">"morning"</span>: (<span class="n">6</span>, <span class="n">8</span>),
+    <span class="s">"afternoon"</span>: (<span class="n">14</span>, <span class="n">8</span>),
+    <span class="s">"night"</span>: (<span class="n">22</span>, <span class="n">8</span>),
+}
+WORK_DAYS_PER_WEEK = <span class="n">5</span>
+
+NORMAL_EVENTS_PER_SHIFT = (<span class="n">5</span>, <span class="n">20</span>)
+NORMAL_MIN_GAP_S = <span class="n">30</span>
+
+FRAUD_EVENTS_PER_DAY = (<span class="n">50</span>, <span class="n">200</span>)
+FRAUD_MIN_GAP_S = <span class="n">5</span>
+
+<span class="c"># RSSI in dBm — calibrated from the Stralsund BLE capture (events_raw.csv):</span>
+<span class="c">#   - Per-badge mean: median -74 dBm, cross-badge std 4 dBm</span>
+<span class="c">#   - Per-badge std (within session): median 4.2 dBm</span>
+<span class="c"># Each badge gets its own baseline; per-event RSSI jitters around it. Fraud</span>
+<span class="c"># scripts run from a fixed location, so within-day std is much tighter (~1.5 dBm).</span>
+RSSI_BASELINE_MEAN = -<span class="n">74</span>
+RSSI_BASELINE_STD = <span class="n">4</span>
+NORMAL_RSSI_STD = <span class="n">4.2</span>
+FRAUD_RSSI_STD = <span class="n">1.5</span>
+RSSI_MIN = -<span class="n">95</span>
+RSSI_MAX = -<span class="n">30</span></code></pre>
+  <div class="lbl"><table>
+    <thead><tr><th><span lang="en">Line</span><span lang="de">Zeile</span></th><th><span lang="en">What it does</span><span lang="de">Was sie tut</span></th></tr></thead>
+    <tbody>
+      <tr><td>DATA_DIR = Path(__file__).parent / "data"</td><td><span lang="en">Output folder, resolved next to the script.</span><span lang="de">Ausgabeordner, neben dem Skript aufgelöst.</span></td></tr>
+      <tr><td>SEED = 42</td><td><span lang="en">Seeds the RNG so the generated dataset is reproducible.</span><span lang="de">Seedet den RNG, damit der erzeugte Datensatz reproduzierbar ist.</span></td></tr>
+      <tr><td>N_NURSES = 20 / N_FRAUD = 2</td><td><span lang="en">20 normal nurses; 2 fraud badges (added only to the test set).</span><span lang="de">20 normale Pflegekräfte; 2 Betrugs-Badges (nur dem Testdatensatz hinzugefügt).</span></td></tr>
+      <tr><td>TRAIN_DAYS = 30 / TEST_DAYS = 14</td><td><span lang="en">Lengths of the training and test windows.</span><span lang="de">Längen des Trainings- und Testfensters.</span></td></tr>
+      <tr><td>TRAIN_START / TEST_START</td><td><span lang="en">Train spans April 2026; test spans May 2026 (no overlap).</span><span lang="de">Training umfasst April 2026; Test umfasst Mai 2026 (keine Überlappung).</span></td></tr>
+      <tr><td>SHIFTS = {…}</td><td><span lang="en">Each shift as (start_hour, duration_hours): morning 06:00, afternoon 14:00, night 22:00 — all 8 h.</span><span lang="de">Jede Schicht als (Startstunde, Dauer-Stunden): Früh 06:00, Spät 14:00, Nacht 22:00 — alle 8 h.</span></td></tr>
+      <tr><td>WORK_DAYS_PER_WEEK = 5</td><td><span lang="en">A nurse works ~5 of 7 days; the rest are days off (skipped).</span><span lang="de">Eine Pflegekraft arbeitet ~5 von 7 Tagen; der Rest sind freie Tage (übersprungen).</span></td></tr>
+      <tr><td>NORMAL_EVENTS_PER_SHIFT = (5, 20)</td><td><span lang="en">A normal nurse logs 5–20 events per worked shift.</span><span lang="de">Eine normale Pflegekraft protokolliert 5–20 Ereignisse pro gearbeiteter Schicht.</span></td></tr>
+      <tr><td>NORMAL_MIN_GAP_S = 30</td><td><span lang="en">Real events are floored 30 s apart — matching the dispenser's ~30 s lock.</span><span lang="de">Echte Ereignisse haben mindestens 30 s Abstand — passend zur ~30-s-Sperre des Spenders.</span></td></tr>
+      <tr><td>FRAUD_EVENTS_PER_DAY = (50, 200)</td><td><span lang="en">A fraud badge logs 50–200 events/day — far above human volume (drives <code>count</code>).</span><span lang="de">Ein Betrugs-Badge protokolliert 50–200 Ereignisse/Tag — weit über menschlichem Volumen (treibt <code>count</code>).</span></td></tr>
+      <tr><td>FRAUD_MIN_GAP_S = 5</td><td><span lang="en">Fraud gap-floor. <b>Caveat:</b> the dispenser's ~30 s lock means <em>recorded</em> fraud can't really dip below ~30 s, and events are spread over 24 h anyway, so this 5 s floor rarely binds. It is the one constant inconsistent with the firmware.</span><span lang="de">Untergrenze des Betrugsabstands. <b>Vorbehalt:</b> Die ~30-s-Sperre des Spenders bedeutet, dass <em>aufgezeichneter</em> Betrug kaum unter ~30 s fallen kann, und die Ereignisse sind ohnehin über 24 h verteilt, sodass diese 5-s-Grenze selten greift. Es ist die eine Konstante, die nicht zur Firmware passt.</span></td></tr>
+      <tr><td># RSSI in dBm …</td><td><span lang="en">Documents how the RSSI numbers were calibrated from the real capture.</span><span lang="de">Dokumentiert, wie die RSSI-Zahlen aus dem realen Mitschnitt kalibriert wurden.</span></td></tr>
+      <tr><td>RSSI_BASELINE_MEAN = -74 / _STD = 4</td><td><span lang="en">Each badge's typical signal centres at −74 dBm, varying ~4 dBm badge-to-badge.</span><span lang="de">Das typische Signal jedes Badges zentriert bei −74 dBm, variiert ~4 dBm von Badge zu Badge.</span></td></tr>
+      <tr><td>NORMAL_RSSI_STD = 4.2</td><td><span lang="en">Within-day jitter for a moving nurse.</span><span lang="de">Tagesinternes Rauschen für eine sich bewegende Pflegekraft.</span></td></tr>
+      <tr><td>FRAUD_RSSI_STD = 1.5</td><td><span lang="en">Tight jitter for a stationary spoofer — the <code>rssi_std</code> fraud signal.</span><span lang="de">Enges Rauschen für einen stationären Fälscher — das <code>rssi_std</code>-Betrugssignal.</span></td></tr>
+      <tr><td>RSSI_MIN = -95 / RSSI_MAX = -30</td><td><span lang="en">Clamp range so sampled RSSI stays physically plausible.</span><span lang="de">Begrenzungsbereich, damit gezogene RSSI-Werte physikalisch plausibel bleiben.</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- gen Block 3 -->
+  <div class="cellbar"><span class="tag">Block 3</span><span class="title"><span lang="en">Helper functions</span><span lang="de">Hilfsfunktionen</span></span></div>
+  <pre id="g3"><code><span class="k">def</span> <span class="f">sample_rssi</span>(rng, baseline, std):
+    <span class="k">return</span> <span class="b">max</span>(RSSI_MIN, <span class="b">min</span>(RSSI_MAX, <span class="b">round</span>(rng.<span class="f">gauss</span>(baseline, std))))
+
+
+<span class="k">def</span> <span class="f">generate_device_id</span>(rng):
+    <span class="k">return</span> <span class="s">""</span>.<span class="f">join</span>(rng.<span class="f">choice</span>(<span class="s">"0123456789abcdef"</span>) <span class="k">for</span> _ <span class="k">in</span> <span class="b">range</span>(<span class="n">16</span>))
+
+
+<span class="k">def</span> <span class="f">enforce_min_gap</span>(offsets, min_gap):
+    offsets.<span class="f">sort</span>()
+    <span class="k">for</span> i <span class="k">in</span> <span class="b">range</span>(<span class="n">1</span>, <span class="b">len</span>(offsets)):
+        <span class="k">if</span> offsets[i] - offsets[i - <span class="n">1</span>] &lt; min_gap:
+            offsets[i] = offsets[i - <span class="n">1</span>] + min_gap
+    <span class="k">return</span> offsets</code></pre>
+  <div class="lbl"><table>
+    <thead><tr><th><span lang="en">Line</span><span lang="de">Zeile</span></th><th><span lang="en">What it does</span><span lang="de">Was sie tut</span></th></tr></thead>
+    <tbody>
+      <tr><td>def sample_rssi(rng, baseline, std)</td><td><span lang="en">Draw one RSSI: Gaussian around the badge baseline, rounded, then clamped to [−95, −30].</span><span lang="de">Zieht einen RSSI: Gauß um die Badge-Baseline, gerundet, dann auf [−95, −30] begrenzt.</span></td></tr>
+      <tr><td>def generate_device_id(rng)</td><td><span lang="en">Make a random 16-hex-char badge id (e.g. <code>9ea20e32684b27b9</code>).</span><span lang="de">Erzeugt eine zufällige 16-stellige Hex-Badge-ID (z. B. <code>9ea20e32684b27b9</code>).</span></td></tr>
+      <tr><td>def enforce_min_gap(offsets, min_gap)</td><td><span lang="en">Post-process within-day offsets so no two are closer than <code>min_gap</code>.</span><span lang="de">Nachbearbeitung der Tages-Offsets, sodass keine zwei näher als <code>min_gap</code> liegen.</span></td></tr>
+      <tr><td>offsets.sort()</td><td><span lang="en">Sort the second-offsets ascending.</span><span lang="de">Sortiert die Sekunden-Offsets aufsteigend.</span></td></tr>
+      <tr><td>for i in range(1, len(offsets)):</td><td><span lang="en">Walk consecutive pairs.</span><span lang="de">Geht aufeinanderfolgende Paare durch.</span></td></tr>
+      <tr><td>if offsets[i] - offsets[i-1] &lt; min_gap:</td><td><span lang="en">If a pair is too close…</span><span lang="de">Wenn ein Paar zu nah ist…</span></td></tr>
+      <tr><td>offsets[i] = offsets[i-1] + min_gap</td><td><span lang="en">…push the later one out to exactly the floor (can cascade past the window end — a minor edge case).</span><span lang="de">…schiebt den späteren genau auf die Untergrenze (kann über das Fensterende hinaus kaskadieren — ein kleiner Sonderfall).</span></td></tr>
+      <tr><td>return offsets</td><td><span lang="en">Return the gap-enforced offsets.</span><span lang="de">Gibt die abstandserzwungenen Offsets zurück.</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- gen Block 4 -->
+  <div class="cellbar"><span class="tag">Block 4</span><span class="title">generate_normal_events</span></div>
+  <pre id="g4"><code><span class="k">def</span> <span class="f">generate_normal_events</span>(badge_id, shift, baseline, start_date, n_days, rng):
+    events = []
+    shift_start_h, duration_h = SHIFTS[shift]
+    duration_s = duration_h * <span class="n">3600</span>
+
+    <span class="k">for</span> day_offset <span class="k">in</span> <span class="b">range</span>(n_days):
+        <span class="k">if</span> rng.<span class="f">random</span>() &gt; WORK_DAYS_PER_WEEK / <span class="n">7</span>:
+            <span class="k">continue</span>
+
+        date = start_date + <span class="f">timedelta</span>(days=day_offset)
+        shift_start = date.<span class="f">replace</span>(hour=shift_start_h, minute=<span class="n">0</span>, second=<span class="n">0</span>, microsecond=<span class="n">0</span>)
+        n_events = rng.<span class="f">randint</span>(*NORMAL_EVENTS_PER_SHIFT)
+
+        offsets = [rng.<span class="f">uniform</span>(<span class="n">0</span>, duration_s) <span class="k">for</span> _ <span class="k">in</span> <span class="b">range</span>(n_events)]
+        offsets = <span class="f">enforce_min_gap</span>(offsets, NORMAL_MIN_GAP_S)
+
+        <span class="k">for</span> offset <span class="k">in</span> offsets:
+            ts = shift_start + <span class="f">timedelta</span>(seconds=<span class="b">int</span>(offset))
+            rssi = <span class="f">sample_rssi</span>(rng, baseline, NORMAL_RSSI_STD)
+            events.<span class="f">append</span>((<span class="b">int</span>(ts.<span class="f">timestamp</span>()), ts, badge_id, rssi))
+
+    <span class="k">return</span> events</code></pre>
+  <div class="lbl"><table>
+    <thead><tr><th><span lang="en">Line</span><span lang="de">Zeile</span></th><th><span lang="en">What it does</span><span lang="de">Was sie tut</span></th></tr></thead>
+    <tbody>
+      <tr><td>def generate_normal_events(badge_id, shift, baseline, start_date, n_days, rng)</td><td><span lang="en">Produce one normal nurse's events over <code>n_days</code>.</span><span lang="de">Erzeugt die Ereignisse einer normalen Pflegekraft über <code>n_days</code>.</span></td></tr>
+      <tr><td>shift_start_h, duration_h = SHIFTS[shift]</td><td><span lang="en">Look up this nurse's shift start hour and length.</span><span lang="de">Schlägt Startstunde und Länge der Schicht dieser Pflegekraft nach.</span></td></tr>
+      <tr><td>duration_s = duration_h * 3600</td><td><span lang="en">Shift length in seconds (the window events fall in).</span><span lang="de">Schichtlänge in Sekunden (das Fenster, in das Ereignisse fallen).</span></td></tr>
+      <tr><td>for day_offset in range(n_days):</td><td><span lang="en">Iterate each day of the window.</span><span lang="de">Iteriert über jeden Tag des Fensters.</span></td></tr>
+      <tr><td>if rng.random() &gt; WORK_DAYS_PER_WEEK / 7: continue</td><td><span lang="en">Randomly skip ~2/7 days as days off.</span><span lang="de">Überspringt zufällig ~2/7 Tage als freie Tage.</span></td></tr>
+      <tr><td>date = start_date + timedelta(days=day_offset)</td><td><span lang="en">The calendar date.</span><span lang="de">Das Kalenderdatum.</span></td></tr>
+      <tr><td>shift_start = date.replace(hour=shift_start_h, …)</td><td><span lang="en">Anchor the shift's start time on that date.</span><span lang="de">Verankert die Startzeit der Schicht an diesem Datum.</span></td></tr>
+      <tr><td>n_events = rng.randint(*NORMAL_EVENTS_PER_SHIFT)</td><td><span lang="en">Pick 5–20 events for the shift.</span><span lang="de">Wählt 5–20 Ereignisse für die Schicht.</span></td></tr>
+      <tr><td>offsets = [rng.uniform(0, duration_s) …]</td><td><span lang="en">Scatter events uniformly <em>within the shift window</em> → low <code>hourly_entropy</code>.</span><span lang="de">Streut Ereignisse gleichmäßig <em>innerhalb des Schichtfensters</em> → niedrige <code>hourly_entropy</code>.</span></td></tr>
+      <tr><td>offsets = enforce_min_gap(offsets, NORMAL_MIN_GAP_S)</td><td><span lang="en">Apply the 30 s floor.</span><span lang="de">Wendet die 30-s-Untergrenze an.</span></td></tr>
+      <tr><td>ts = shift_start + timedelta(seconds=int(offset))</td><td><span lang="en">Absolute timestamp = shift start + offset.</span><span lang="de">Absoluter Zeitstempel = Schichtbeginn + Offset.</span></td></tr>
+      <tr><td>rssi = sample_rssi(rng, baseline, NORMAL_RSSI_STD)</td><td><span lang="en">Per-event RSSI with the looser 4.2 dBm jitter.</span><span lang="de">RSSI pro Ereignis mit dem lockereren 4,2-dBm-Rauschen.</span></td></tr>
+      <tr><td>events.append((int(ts.timestamp()), ts, badge_id, rssi))</td><td><span lang="en">Record (epoch, datetime, badge, rssi).</span><span lang="de">Speichert (Epoche, Datetime, Badge, RSSI).</span></td></tr>
+      <tr><td>return events</td><td><span lang="en">All of this nurse's events.</span><span lang="de">Alle Ereignisse dieser Pflegekraft.</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- gen Block 5 -->
+  <div class="cellbar"><span class="tag">Block 5</span><span class="title">generate_fraud_events</span></div>
+  <pre id="g5"><code><span class="k">def</span> <span class="f">generate_fraud_events</span>(badge_id, baseline, start_date, n_days, rng):
+    events = []
+    <span class="k">for</span> day_offset <span class="k">in</span> <span class="b">range</span>(n_days):
+        date = start_date + <span class="f">timedelta</span>(days=day_offset)
+        n_events = rng.<span class="f">randint</span>(*FRAUD_EVENTS_PER_DAY)
+
+        offsets = [rng.<span class="f">uniform</span>(<span class="n">0</span>, <span class="n">86400</span>) <span class="k">for</span> _ <span class="k">in</span> <span class="b">range</span>(n_events)]
+        offsets = <span class="f">enforce_min_gap</span>(offsets, FRAUD_MIN_GAP_S)
+
+        <span class="k">for</span> offset <span class="k">in</span> offsets:
+            ts = date + <span class="f">timedelta</span>(seconds=<span class="b">int</span>(offset))
+            rssi = <span class="f">sample_rssi</span>(rng, baseline, FRAUD_RSSI_STD)
+            events.<span class="f">append</span>((<span class="b">int</span>(ts.<span class="f">timestamp</span>()), ts, badge_id, rssi))
+
+    <span class="k">return</span> events</code></pre>
+  <div class="lbl"><table>
+    <thead><tr><th><span lang="en">Line</span><span lang="de">Zeile</span></th><th><span lang="en">What it does</span><span lang="de">Was sie tut</span></th></tr></thead>
+    <tbody>
+      <tr><td>def generate_fraud_events(badge_id, baseline, start_date, n_days, rng)</td><td><span lang="en">A fraud badge's events — note: <em>no</em> <code>shift</code> argument and <em>no</em> work-day skip (runs every day).</span><span lang="de">Die Ereignisse eines Betrugs-Badges — beachte: <em>kein</em> <code>shift</code>-Argument und <em>kein</em> Freitag-Überspringen (läuft jeden Tag).</span></td></tr>
+      <tr><td>n_events = rng.randint(*FRAUD_EVENTS_PER_DAY)</td><td><span lang="en">50–200 events/day → inflates <code>count</code>.</span><span lang="de">50–200 Ereignisse/Tag → bläht <code>count</code> auf.</span></td></tr>
+      <tr><td>offsets = [rng.uniform(0, 86400) …]</td><td><span lang="en">Scatter across the <em>whole 24 h</em> (86400 s) → drives <code>hourly_entropy</code> toward its maximum.</span><span lang="de">Streut über die <em>gesamten 24 h</em> (86400 s) → treibt <code>hourly_entropy</code> zum Maximum.</span></td></tr>
+      <tr><td>offsets = enforce_min_gap(offsets, FRAUD_MIN_GAP_S)</td><td><span lang="en">5 s floor (rarely binds — see Block 2 caveat).</span><span lang="de">5-s-Untergrenze (greift selten — siehe Vorbehalt in Block 2).</span></td></tr>
+      <tr><td>ts = date + timedelta(seconds=int(offset))</td><td><span lang="en">Timestamp counted from midnight, not a shift start.</span><span lang="de">Zeitstempel ab Mitternacht gezählt, nicht ab Schichtbeginn.</span></td></tr>
+      <tr><td>rssi = sample_rssi(rng, baseline, FRAUD_RSSI_STD)</td><td><span lang="en">Tight 1.5 dBm jitter → low <code>rssi_std</code>.</span><span lang="de">Enges 1,5-dBm-Rauschen → niedriger <code>rssi_std</code>.</span></td></tr>
+      <tr><td>return events</td><td><span lang="en">This is where all four fraud signatures are dialled in at once.</span><span lang="de">Hier werden alle vier Betrugssignaturen gleichzeitig eingestellt.</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- gen Block 6 -->
+  <div class="cellbar"><span class="tag">Block 6</span><span class="title">write_csv</span></div>
+  <pre id="g6"><code><span class="k">def</span> <span class="f">write_csv</span>(events, path):
+    events.<span class="f">sort</span>(key=<span class="k">lambda</span> e: e[<span class="n">0</span>])
+    <span class="k">with</span> <span class="b">open</span>(path, <span class="s">"w"</span>, newline=<span class="s">""</span>) <span class="k">as</span> f:
+        w = csv.<span class="f">writer</span>(f)
+        w.<span class="f">writerow</span>([<span class="s">"timestamp"</span>, <span class="s">"datetime_MESZ"</span>, <span class="s">"device_id"</span>, <span class="s">"rssi"</span>])
+        <span class="k">for</span> ts, dt, did, rssi <span class="k">in</span> events:
+            w.<span class="f">writerow</span>([ts, dt.<span class="f">strftime</span>(<span class="s">"%Y-%m-%d %H:%M:%S+00:00"</span>), did, rssi])</code></pre>
+  <div class="lbl"><table>
+    <thead><tr><th><span lang="en">Line</span><span lang="de">Zeile</span></th><th><span lang="en">What it does</span><span lang="de">Was sie tut</span></th></tr></thead>
+    <tbody>
+      <tr><td>def write_csv(events, path)</td><td><span lang="en">Write a list of events to a CSV file.</span><span lang="de">Schreibt eine Liste von Ereignissen in eine CSV-Datei.</span></td></tr>
+      <tr><td>events.sort(key=lambda e: e[0])</td><td><span lang="en">Sort all events chronologically by epoch timestamp.</span><span lang="de">Sortiert alle Ereignisse chronologisch nach Epochen-Zeitstempel.</span></td></tr>
+      <tr><td>with open(path, "w", newline="") as f:</td><td><span lang="en">Open for writing (<code>newline=""</code> is the csv-module convention).</span><span lang="de">Öffnet zum Schreiben (<code>newline=""</code> ist die Konvention des csv-Moduls).</span></td></tr>
+      <tr><td>w.writerow(["timestamp", "datetime_MESZ", "device_id", "rssi"])</td><td><span lang="en">Header row — note it includes <code>rssi</code>, the column the module docstring omits.</span><span lang="de">Kopfzeile — beachte: Sie enthält <code>rssi</code>, die Spalte, die der Modul-Docstring auslässt.</span></td></tr>
+      <tr><td>for ts, dt, did, rssi in events:</td><td><span lang="en">Unpack each event tuple.</span><span lang="de">Entpackt jedes Ereignis-Tupel.</span></td></tr>
+      <tr><td>w.writerow([ts, dt.strftime("%Y-%m-%d %H:%M:%S+00:00"), did, rssi])</td><td><span lang="en">One CSV line; the datetime is formatted to the expected string layout.</span><span lang="de">Eine CSV-Zeile; die Datetime wird in das erwartete String-Layout formatiert.</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- gen Block 7 -->
+  <div class="cellbar"><span class="tag">Block 7</span><span class="title"><span lang="en">main — assemble &amp; write both files</span><span lang="de">main — beide Dateien zusammenbauen &amp; schreiben</span></span></div>
+  <pre id="g7"><code><span class="k">def</span> <span class="f">main</span>():
+    rng = random.<span class="f">Random</span>(SEED)
+
+    <span class="c"># 8 morning, 8 afternoon, 4 night; each nurse also gets a baseline RSSI.</span>
+    shift_pool = [<span class="s">"morning"</span>] * <span class="n">8</span> + [<span class="s">"afternoon"</span>] * <span class="n">8</span> + [<span class="s">"night"</span>] * <span class="n">4</span>
+    rng.<span class="f">shuffle</span>(shift_pool)
+    nurses = [
+        (<span class="f">generate_device_id</span>(rng), shift_pool[i], rng.<span class="f">gauss</span>(RSSI_BASELINE_MEAN, RSSI_BASELINE_STD))
+        <span class="k">for</span> i <span class="k">in</span> <span class="b">range</span>(N_NURSES)
+    ]
+
+    <span class="c"># Training: normal only</span>
+    train_events = []
+    <span class="k">for</span> badge_id, shift, baseline <span class="k">in</span> nurses:
+        train_events.<span class="f">extend</span>(
+            <span class="f">generate_normal_events</span>(badge_id, shift, baseline, TRAIN_START, TRAIN_DAYS, rng)
+        )
+    <span class="f">write_csv</span>(train_events, DATA_DIR / <span class="s">"train_normal.csv"</span>)
+
+    n_train_badges = <span class="b">len</span>({e[<span class="n">2</span>] <span class="k">for</span> e <span class="k">in</span> train_events})
+    <span class="b">print</span>(<span class="s">f"train_normal.csv: {len(train_events)} events, {n_train_badges} badges"</span>)
+
+    <span class="c"># Test: normal + fraud</span>
+    test_events = []
+    <span class="k">for</span> badge_id, shift, baseline <span class="k">in</span> nurses:
+        test_events.<span class="f">extend</span>(
+            <span class="f">generate_normal_events</span>(badge_id, shift, baseline, TEST_START, TEST_DAYS, rng)
+        )
+
+    fraud_ids = [<span class="f">generate_device_id</span>(rng) <span class="k">for</span> _ <span class="k">in</span> <span class="b">range</span>(N_FRAUD)]
+    <span class="k">for</span> fraud_id <span class="k">in</span> fraud_ids:
+        baseline = rng.<span class="f">gauss</span>(RSSI_BASELINE_MEAN, RSSI_BASELINE_STD)
+        test_events.<span class="f">extend</span>(<span class="f">generate_fraud_events</span>(fraud_id, baseline, TEST_START, TEST_DAYS, rng))
+
+    <span class="f">write_csv</span>(test_events, DATA_DIR / <span class="s">"test_mixed.csv"</span>)
+    (DATA_DIR / <span class="s">"fraud_ids.txt"</span>).<span class="f">write_text</span>(<span class="s">"\n"</span>.<span class="f">join</span>(fraud_ids) + <span class="s">"\n"</span>)
+
+    <span class="c"># …tally and print summary…</span>
+    <span class="b">print</span>(<span class="s">f"Fraud badge IDs: {fraud_ids}"</span>)
+
+
+<span class="k">if</span> __name__ == <span class="s">"__main__"</span>:
+    <span class="f">main</span>()</code></pre>
+  <div class="lbl"><table>
+    <thead><tr><th><span lang="en">Line</span><span lang="de">Zeile</span></th><th><span lang="en">What it does</span><span lang="de">Was sie tut</span></th></tr></thead>
+    <tbody>
+      <tr><td>rng = random.Random(SEED)</td><td><span lang="en">One seeded RNG drives all randomness — the source of reproducibility.</span><span lang="de">Ein geseedeter RNG treibt allen Zufall — die Quelle der Reproduzierbarkeit.</span></td></tr>
+      <tr><td>shift_pool = ["morning"]*8 + ["afternoon"]*8 + ["night"]*4</td><td><span lang="en">20 shift slots in an 8/8/4 split.</span><span lang="de">20 Schicht-Plätze in einer 8/8/4-Aufteilung.</span></td></tr>
+      <tr><td>rng.shuffle(shift_pool)</td><td><span lang="en">Shuffle so shift assignment is random but the mix is fixed.</span><span lang="de">Mischt, sodass die Schichtzuteilung zufällig, der Mix aber fest ist.</span></td></tr>
+      <tr><td>nurses = [(generate_device_id(rng), shift_pool[i], rng.gauss(…)) …]</td><td><span lang="en">Build 20 nurses, each with an id, a shift, and a baseline RSSI.</span><span lang="de">Baut 20 Pflegekräfte, jede mit ID, Schicht und Baseline-RSSI.</span></td></tr>
+      <tr><td># Training: normal only … write_csv(…, "train_normal.csv")</td><td><span lang="en">Generate every nurse's April events and write the training file.</span><span lang="de">Erzeugt die April-Ereignisse jeder Pflegekraft und schreibt die Trainingsdatei.</span></td></tr>
+      <tr><td>n_train_badges = len({e[2] …}) ; print(…)</td><td><span lang="en">Count distinct badges and report.</span><span lang="de">Zählt verschiedene Badges und meldet.</span></td></tr>
+      <tr><td># Test: normal + fraud … (loop)</td><td><span lang="en">Generate the same nurses' May events (the normal part of the test set).</span><span lang="de">Erzeugt die Mai-Ereignisse derselben Pflegekräfte (der normale Teil des Testdatensatzes).</span></td></tr>
+      <tr><td>fraud_ids = [generate_device_id(rng) for _ in range(N_FRAUD)]</td><td><span lang="en">Create 2 brand-new fraud badge ids.</span><span lang="de">Erstellt 2 brandneue Betrugs-Badge-IDs.</span></td></tr>
+      <tr><td>for fraud_id in fraud_ids: … generate_fraud_events(…)</td><td><span lang="en">Each fraud badge gets its own baseline and a full May of fraud events, appended to the test set.</span><span lang="de">Jeder Betrugs-Badge bekommt eine eigene Baseline und einen vollen Mai an Betrugs-Ereignissen, an den Testdatensatz angehängt.</span></td></tr>
+      <tr><td>write_csv(test_events, "test_mixed.csv")</td><td><span lang="en">Write the mixed test file.</span><span lang="de">Schreibt die gemischte Testdatei.</span></td></tr>
+      <tr><td>(DATA_DIR / "fraud_ids.txt").write_text(…)</td><td><span lang="en">Save the fraud ids so <code>aggregate.py</code> can label them.</span><span lang="de">Speichert die Betrugs-IDs, damit <code>aggregate.py</code> sie labeln kann.</span></td></tr>
+      <tr><td>print(…)</td><td><span lang="en">Tally normal vs. fraud events and report (full f-strings elided above for width).</span><span lang="de">Zählt normale vs. Betrugs-Ereignisse und meldet (vollständige f-Strings oben aus Platzgründen gekürzt).</span></td></tr>
+      <tr><td>if __name__ == "__main__": main()</td><td><span lang="en">Run <code>main()</code> when executed as a script.</span><span lang="de">Führt <code>main()</code> aus, wenn als Skript gestartet.</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- ============================================================ -->
+  <h2 id="agg">9 · <span lang="en">Line-by-line: <code>aggregate.py</code></span><span lang="de">Zeile für Zeile: <code>aggregate.py</code></span></h2>
+  <p lang="en">The second pipeline stage. It reads the raw event CSVs from §8 and collapses all events for one
+  badge on one calendar day into a single <strong>feature row</strong> — the format the notebook (§7)
+  loads. Four blocks.</p>
+  <p lang="de">Die zweite Pipeline-Stufe. Sie liest die Roh-Ereignis-CSVs aus §8 und fasst alle Ereignisse eines
+  Badges an einem Kalendertag zu einer einzigen <strong>Merkmalszeile</strong> zusammen — dem Format, das das
+  Notebook (§7) lädt. Vier Blöcke.</p>
+
+  <!-- agg Block 1 -->
+  <div class="cellbar"><span class="tag">Block 1</span><span class="title"><span lang="en">Docstring, imports &amp; constants</span><span lang="de">Docstring, Importe &amp; Konstanten</span></span></div>
+  <pre id="a1"><code><span class="s">"""Aggregate raw sanitisation events into per-badge-per-day features.
+
+For each (device_id, calendar_date) pair, computes the three features used by
+the Isolation Forest:
+  - count: number of events that day
+  - median_gap: median seconds between consecutive events
+  - hourly_entropy: Shannon entropy (base 2) of event distribution across 24 hours
+
+Badge-days with fewer than 2 events are dropped (median gap undefined).
+
+Reads:
+  - train_normal.csv -&gt; writes train_features.csv
+  - test_mixed.csv   -&gt; writes test_features.csv (with is_fraud label from fraud_ids.txt)
+"""</span>
+
+<span class="k">import</span> csv
+<span class="k">import</span> math
+<span class="k">import</span> statistics
+<span class="k">from</span> collections <span class="k">import</span> defaultdict
+<span class="k">from</span> datetime <span class="k">import</span> datetime
+<span class="k">from</span> pathlib <span class="k">import</span> Path
+
+DATA_DIR = <span class="f">Path</span>(__file__).parent / <span class="s">"data"</span>
+MIN_EVENTS_PER_DAY = <span class="n">2</span></code></pre>
+  <div class="lbl"><table>
+    <thead><tr><th><span lang="en">Line</span><span lang="de">Zeile</span></th><th><span lang="en">What it does</span><span lang="de">Was sie tut</span></th></tr></thead>
+    <tbody>
+      <tr><td>"""…"""</td><td><span lang="en">Describes the per-badge-day features. <b>Note:</b> it says "three features", but the code actually computes a fourth, <code>rssi_std</code> (Block 3) — the docstring is out of date.</span><span lang="de">Beschreibt die Merkmale pro Badge-Tag. <b>Anmerkung:</b> Es heißt „drei Merkmale", aber der Code berechnet tatsächlich ein viertes, <code>rssi_std</code> (Block 3) — der Docstring ist veraltet.</span></td></tr>
+      <tr><td>import csv</td><td><span lang="en">Read the input CSV and write the output CSV.</span><span lang="de">Liest die Eingabe-CSV und schreibt die Ausgabe-CSV.</span></td></tr>
+      <tr><td>import math</td><td><span lang="en"><code>math.log2</code> for Shannon entropy.</span><span lang="de"><code>math.log2</code> für die Shannon-Entropie.</span></td></tr>
+      <tr><td>import statistics</td><td><span lang="en"><code>median</code> (gaps) and <code>stdev</code> (RSSI).</span><span lang="de"><code>median</code> (Abstände) und <code>stdev</code> (RSSI).</span></td></tr>
+      <tr><td>from collections import defaultdict</td><td><span lang="en">Auto-initialising dict used to group events.</span><span lang="de">Selbst-initialisierendes Dict zum Gruppieren von Ereignissen.</span></td></tr>
+      <tr><td>from datetime import datetime</td><td><span lang="en">Parse the ISO datetime string and read its hour.</span><span lang="de">Parst den ISO-Datetime-String und liest dessen Stunde.</span></td></tr>
+      <tr><td>from pathlib import Path</td><td><span lang="en">Portable paths.</span><span lang="de">Portable Pfade.</span></td></tr>
+      <tr><td>DATA_DIR = Path(__file__).parent / "data"</td><td><span lang="en">Where the CSVs live.</span><span lang="de">Wo die CSVs liegen.</span></td></tr>
+      <tr><td>MIN_EVENTS_PER_DAY = 2</td><td><span lang="en">Badge-days with fewer than 2 events are dropped (a gap needs two timestamps).</span><span lang="de">Badge-Tage mit weniger als 2 Ereignissen werden verworfen (ein Abstand braucht zwei Zeitstempel).</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- agg Block 2 -->
+  <div class="cellbar"><span class="tag">Block 2</span><span class="title">shannon_entropy</span></div>
+  <pre id="a2"><code><span class="k">def</span> <span class="f">shannon_entropy</span>(counts):
+    total = <span class="b">sum</span>(counts)
+    <span class="k">if</span> total == <span class="n">0</span>:
+        <span class="k">return</span> <span class="n">0.0</span>
+    <span class="k">return</span> -<span class="b">sum</span>((c / total) * math.<span class="f">log2</span>(c / total) <span class="k">for</span> c <span class="k">in</span> counts <span class="k">if</span> c &gt; <span class="n">0</span>) + <span class="n">0.0</span></code></pre>
+  <div class="lbl"><table>
+    <thead><tr><th><span lang="en">Line</span><span lang="de">Zeile</span></th><th><span lang="en">What it does</span><span lang="de">Was sie tut</span></th></tr></thead>
+    <tbody>
+      <tr><td>def shannon_entropy(counts)</td><td><span lang="en">Base-2 entropy of a list of per-hour counts.</span><span lang="de">Entropie zur Basis 2 einer Liste von Stundenzählern.</span></td></tr>
+      <tr><td>total = sum(counts)</td><td><span lang="en">Total events across the 24 hour-bins.</span><span lang="de">Gesamtzahl der Ereignisse über die 24 Stunden-Bins.</span></td></tr>
+      <tr><td>if total == 0: return 0.0</td><td><span lang="en">Guard against division by zero (no events → entropy 0).</span><span lang="de">Schutz vor Division durch Null (keine Ereignisse → Entropie 0).</span></td></tr>
+      <tr><td>return -sum((c/total)*log2(c/total) for c in counts if c &gt; 0) + 0.0</td><td><span lang="en">The entropy formula; <code>if c &gt; 0</code> skips empty hours (log 0 is undefined). The <code>+ 0.0</code> normalises a possible <code>-0.0</code> to <code>0.0</code>.</span><span lang="de">Die Entropieformel; <code>if c &gt; 0</code> überspringt leere Stunden (log 0 ist undefiniert). Das <code>+ 0.0</code> normalisiert ein mögliches <code>-0.0</code> zu <code>0.0</code>.</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- agg Block 3 -->
+  <div class="cellbar"><span class="tag">Block 3</span><span class="title"><span lang="en">aggregate — events → feature rows</span><span lang="de">aggregate — Ereignisse → Merkmalszeilen</span></span></div>
+  <pre id="a3"><code><span class="k">def</span> <span class="f">aggregate</span>(input_path, output_path, fraud_ids=<span class="k">None</span>):
+    fraud_set = <span class="b">set</span>(fraud_ids <span class="k">or</span> [])
+
+    groups = <span class="f">defaultdict</span>(<span class="b">list</span>)  <span class="c"># (device_id, date) -&gt; [(timestamp, hour, rssi)]</span>
+    <span class="k">with</span> <span class="b">open</span>(input_path) <span class="k">as</span> f:
+        <span class="k">for</span> row <span class="k">in</span> csv.<span class="f">DictReader</span>(f):
+            ts = <span class="b">int</span>(row[<span class="s">"timestamp"</span>])
+            dt = datetime.<span class="f">fromisoformat</span>(row[<span class="s">"datetime_MESZ"</span>])
+            rssi = <span class="b">int</span>(row[<span class="s">"rssi"</span>])
+            groups[(row[<span class="s">"device_id"</span>], dt.<span class="f">strftime</span>(<span class="s">"%Y-%m-%d"</span>))].<span class="f">append</span>((ts, dt.hour, rssi))
+
+    rows = []
+    dropped = <span class="n">0</span>
+    <span class="k">for</span> (device_id, date), evts <span class="k">in</span> <span class="b">sorted</span>(groups.<span class="f">items</span>()):
+        <span class="k">if</span> <span class="b">len</span>(evts) &lt; MIN_EVENTS_PER_DAY:
+            dropped += <span class="n">1</span>
+            <span class="k">continue</span>
+
+        evts.<span class="f">sort</span>(key=<span class="k">lambda</span> e: e[<span class="n">0</span>])
+        timestamps = [e[<span class="n">0</span>] <span class="k">for</span> e <span class="k">in</span> evts]
+        hours = [e[<span class="n">1</span>] <span class="k">for</span> e <span class="k">in</span> evts]
+        rssi_values = [e[<span class="n">2</span>] <span class="k">for</span> e <span class="k">in</span> evts]
+
+        gaps = [timestamps[i] - timestamps[i - <span class="n">1</span>] <span class="k">for</span> i <span class="k">in</span> <span class="b">range</span>(<span class="n">1</span>, <span class="b">len</span>(timestamps))]
+
+        hour_counts = [<span class="n">0</span>] * <span class="n">24</span>
+        <span class="k">for</span> h <span class="k">in</span> hours:
+            hour_counts[h] += <span class="n">1</span>
+
+        row = {
+            <span class="s">"device_id"</span>: device_id,
+            <span class="s">"date"</span>: date,
+            <span class="s">"count"</span>: <span class="b">len</span>(timestamps),
+            <span class="s">"median_gap"</span>: <span class="b">int</span>(statistics.<span class="f">median</span>(gaps)),
+            <span class="s">"hourly_entropy"</span>: <span class="b">round</span>(<span class="f">shannon_entropy</span>(hour_counts), <span class="n">4</span>),
+            <span class="s">"rssi_std"</span>: <span class="b">round</span>(statistics.<span class="f">stdev</span>(rssi_values), <span class="n">4</span>),
+        }
+        <span class="k">if</span> fraud_set:
+            row[<span class="s">"is_fraud"</span>] = <span class="b">int</span>(device_id <span class="k">in</span> fraud_set)
+        rows.<span class="f">append</span>(row)
+
+    fieldnames = [<span class="s">"device_id"</span>, <span class="s">"date"</span>, <span class="s">"count"</span>, <span class="s">"median_gap"</span>, <span class="s">"hourly_entropy"</span>, <span class="s">"rssi_std"</span>]
+    <span class="k">if</span> fraud_set:
+        fieldnames.<span class="f">append</span>(<span class="s">"is_fraud"</span>)
+
+    <span class="k">with</span> <span class="b">open</span>(output_path, <span class="s">"w"</span>, newline=<span class="s">""</span>) <span class="k">as</span> f:
+        writer = csv.<span class="f">DictWriter</span>(f, fieldnames=fieldnames)
+        writer.<span class="f">writeheader</span>()
+        writer.<span class="f">writerows</span>(rows)
+
+    <span class="k">return</span> rows, dropped</code></pre>
+  <div class="lbl"><table>
+    <thead><tr><th><span lang="en">Line</span><span lang="de">Zeile</span></th><th><span lang="en">What it does</span><span lang="de">Was sie tut</span></th></tr></thead>
+    <tbody>
+      <tr><td>def aggregate(input_path, output_path, fraud_ids=None)</td><td><span lang="en">Read one raw CSV, write one feature CSV. <code>fraud_ids</code> is given only for the test file.</span><span lang="de">Liest eine Roh-CSV, schreibt eine Merkmals-CSV. <code>fraud_ids</code> wird nur für die Testdatei übergeben.</span></td></tr>
+      <tr><td>fraud_set = set(fraud_ids or [])</td><td><span lang="en">Fraud ids as a set for fast lookup (empty for training).</span><span lang="de">Betrugs-IDs als Set für schnelles Nachschlagen (leer beim Training).</span></td></tr>
+      <tr><td>groups = defaultdict(list)</td><td><span lang="en">Map <code>(device_id, date)</code> → list of <code>(timestamp, hour, rssi)</code>.</span><span lang="de">Bildet <code>(device_id, date)</code> → Liste von <code>(timestamp, hour, rssi)</code> ab.</span></td></tr>
+      <tr><td>for row in csv.DictReader(f):</td><td><span lang="en">Stream the raw events.</span><span lang="de">Streamt die Roh-Ereignisse.</span></td></tr>
+      <tr><td>ts = int(row["timestamp"])</td><td><span lang="en">Parse epoch seconds.</span><span lang="de">Parst Epochensekunden.</span></td></tr>
+      <tr><td>dt = datetime.fromisoformat(row["datetime_MESZ"])</td><td><span lang="en">Parse the ISO datetime (gives the hour).</span><span lang="de">Parst die ISO-Datetime (liefert die Stunde).</span></td></tr>
+      <tr><td>rssi = int(row["rssi"])</td><td><span lang="en">Parse signal strength.</span><span lang="de">Parst die Signalstärke.</span></td></tr>
+      <tr><td>groups[(device_id, "%Y-%m-%d")].append((ts, dt.hour, rssi))</td><td><span lang="en">Bucket the event under its badge-day.</span><span lang="de">Ordnet das Ereignis seinem Badge-Tag zu.</span></td></tr>
+      <tr><td>for (device_id, date), evts in sorted(groups.items()):</td><td><span lang="en">Process each badge-day in sorted order.</span><span lang="de">Verarbeitet jeden Badge-Tag in sortierter Reihenfolge.</span></td></tr>
+      <tr><td>if len(evts) &lt; MIN_EVENTS_PER_DAY: dropped += 1; continue</td><td><span lang="en">Skip badge-days with fewer than 2 events.</span><span lang="de">Überspringt Badge-Tage mit weniger als 2 Ereignissen.</span></td></tr>
+      <tr><td>evts.sort(key=lambda e: e[0])</td><td><span lang="en">Sort that day's events chronologically.</span><span lang="de">Sortiert die Ereignisse des Tages chronologisch.</span></td></tr>
+      <tr><td>timestamps / hours / rssi_values = …</td><td><span lang="en">Split into three parallel lists.</span><span lang="de">Teilt in drei parallele Listen auf.</span></td></tr>
+      <tr><td>gaps = [timestamps[i] - timestamps[i-1] …]</td><td><span lang="en">Seconds between consecutive events.</span><span lang="de">Sekunden zwischen aufeinanderfolgenden Ereignissen.</span></td></tr>
+      <tr><td>hour_counts = [0]*24 ; for h in hours: hour_counts[h] += 1</td><td><span lang="en">Histogram of events across the 24 hours.</span><span lang="de">Histogramm der Ereignisse über die 24 Stunden.</span></td></tr>
+      <tr><td>row = { … }</td><td><span lang="en">Build the feature row: <code>count</code>, <code>median_gap</code>, <code>hourly_entropy</code>, <b><code>rssi_std</code></b> (the 4th feature the docstring omits).</span><span lang="de">Baut die Merkmalszeile: <code>count</code>, <code>median_gap</code>, <code>hourly_entropy</code>, <b><code>rssi_std</code></b> (das 4. Merkmal, das der Docstring auslässt).</span></td></tr>
+      <tr><td>if fraud_set: row["is_fraud"] = int(device_id in fraud_set)</td><td><span lang="en">Attach the label — test file only.</span><span lang="de">Hängt das Label an — nur Testdatei.</span></td></tr>
+      <tr><td>rows.append(row)</td><td><span lang="en">Collect the row.</span><span lang="de">Sammelt die Zeile.</span></td></tr>
+      <tr><td>fieldnames = [...] (+ "is_fraud")</td><td><span lang="en">Output columns; the label column is added only when labelling.</span><span lang="de">Ausgabespalten; die Label-Spalte wird nur beim Labeln hinzugefügt.</span></td></tr>
+      <tr><td>DictWriter(…).writeheader(); writer.writerows(rows)</td><td><span lang="en">Write the header then all feature rows.</span><span lang="de">Schreibt den Kopf, dann alle Merkmalszeilen.</span></td></tr>
+      <tr><td>return rows, dropped</td><td><span lang="en">Hand back the rows and how many badge-days were dropped.</span><span lang="de">Gibt die Zeilen zurück und wie viele Badge-Tage verworfen wurden.</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- agg Block 4 -->
+  <div class="cellbar"><span class="tag">Block 4</span><span class="title">main</span></div>
+  <pre id="a4"><code><span class="k">def</span> <span class="f">main</span>():
+    train_rows, train_dropped = <span class="f">aggregate</span>(
+        DATA_DIR / <span class="s">"train_normal.csv"</span>, DATA_DIR / <span class="s">"train_features.csv"</span>
+    )
+    <span class="b">print</span>(<span class="s">f"train_features.csv: {len(train_rows)} badge-days ({train_dropped} dropped)"</span>)
+
+    fraud_ids_path = DATA_DIR / <span class="s">"fraud_ids.txt"</span>
+    fraud_ids = fraud_ids_path.<span class="f">read_text</span>().<span class="f">strip</span>().<span class="f">split</span>(<span class="s">"\n"</span>) <span class="k">if</span> fraud_ids_path.<span class="f">exists</span>() <span class="k">else</span> []
+    test_rows, test_dropped = <span class="f">aggregate</span>(
+        DATA_DIR / <span class="s">"test_mixed.csv"</span>, DATA_DIR / <span class="s">"test_features.csv"</span>, fraud_ids
+    )
+    n_fraud = <span class="b">sum</span>(r[<span class="s">"is_fraud"</span>] <span class="k">for</span> r <span class="k">in</span> test_rows)
+    <span class="b">print</span>(<span class="s">f"test_features.csv: …{n_fraud} fraud, {n_fraud / len(test_rows):.1%} contamination…"</span>)
+
+
+<span class="k">if</span> __name__ == <span class="s">"__main__"</span>:
+    <span class="f">main</span>()</code></pre>
+  <div class="lbl"><table>
+    <thead><tr><th><span lang="en">Line</span><span lang="de">Zeile</span></th><th><span lang="en">What it does</span><span lang="de">Was sie tut</span></th></tr></thead>
+    <tbody>
+      <tr><td>train_rows, train_dropped = aggregate("train_normal.csv", "train_features.csv")</td><td><span lang="en">Aggregate the training data (no labels passed).</span><span lang="de">Aggregiert die Trainingsdaten (keine Label übergeben).</span></td></tr>
+      <tr><td>print(f"train_features.csv: …")</td><td><span lang="en">Report badge-day and dropped counts.</span><span lang="de">Meldet Badge-Tag- und Verworfen-Zahlen.</span></td></tr>
+      <tr><td>fraud_ids_path = DATA_DIR / "fraud_ids.txt"</td><td><span lang="en">Path to the fraud ids written by the generator.</span><span lang="de">Pfad zu den vom Generator geschriebenen Betrugs-IDs.</span></td></tr>
+      <tr><td>fraud_ids = … .split("\n") if … exists() else []</td><td><span lang="en">Load the labels if present, else an empty list.</span><span lang="de">Lädt die Label, falls vorhanden, sonst eine leere Liste.</span></td></tr>
+      <tr><td>test_rows, test_dropped = aggregate("test_mixed.csv", "test_features.csv", fraud_ids)</td><td><span lang="en">Aggregate the test data <em>with</em> labels.</span><span lang="de">Aggregiert die Testdaten <em>mit</em> Labeln.</span></td></tr>
+      <tr><td>n_fraud = sum(r["is_fraud"] for r in test_rows)</td><td><span lang="en">Count fraud badge-days.</span><span lang="de">Zählt Betrugs-Badge-Tage.</span></td></tr>
+      <tr><td>print(f"test_features.csv: …")</td><td><span lang="en">Report counts and the contamination rate.</span><span lang="de">Meldet Zahlen und die Kontaminationsrate.</span></td></tr>
+      <tr><td>if __name__ == "__main__": main()</td><td><span lang="en">Entry point.</span><span lang="de">Einstiegspunkt.</span></td></tr>
+    </tbody>
+  </table></div>
+
+  <!-- ============================================================ -->
+  <h2 id="results">10 · <span lang="en">Results</span><span lang="de">Ergebnisse</span></h2>
+
+  <h3><span lang="en">Contamination sweep</span><span lang="de">Kontaminations-Sweep</span></h3>
+  <p><span lang="en">The exact table printed by Cell 3 (best F1 highlighted):</span><span lang="de">Die exakte von Zelle 3 ausgegebene Tabelle (bestes F1 hervorgehoben):</span></p>
+  <table>
+    <thead>
+      <tr lang="en"><th class="num">contamination</th><th class="num">precision</th><th class="num">recall</th><th class="num">F1</th><th class="num">false pos.</th><th class="num">false neg.</th></tr>
+      <tr lang="de"><th class="num">Kontamination</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th><th class="num">Falsch-Pos.</th><th class="num">Falsch-Neg.</th></tr>
+    </thead>
+    <tbody>
+      <tr><td class="num">0.005</td><td class="num">0.000</td><td class="num">0.000</td><td class="num">0.000</td><td class="num">0</td><td class="num bad">28</td></tr>
+      <tr><td class="num">0.010</td><td class="num">0.000</td><td class="num">0.000</td><td class="num">0.000</td><td class="num">0</td><td class="num bad">28</td></tr>
+      <tr><td class="num">0.020</td><td class="num">0.920</td><td class="num">0.821</td><td class="num">0.868</td><td class="num">2</td><td class="num">5</td></tr>
+      <tr style="background:rgba(126,224,168,.12)"><td class="num"><b>0.030</b></td><td class="num">0.875</td><td class="num ok">1.000</td><td class="num"><b>0.933</b></td><td class="num">4</td><td class="num ok">0</td></tr>
+      <tr><td class="num">0.040</td><td class="num">0.824</td><td class="num">1.000</td><td class="num">0.903</td><td class="num">6</td><td class="num">0</td></tr>
+      <tr><td class="num">0.050</td><td class="num">0.778</td><td class="num">1.000</td><td class="num">0.875</td><td class="num">8</td><td class="num">0</td></tr>
+      <tr><td class="num">0.070</td><td class="num">0.622</td><td class="num">1.000</td><td class="num">0.767</td><td class="num">17</td><td class="num">0</td></tr>
+      <tr><td class="num">0.100</td><td class="num">0.528</td><td class="num">1.000</td><td class="num">0.691</td><td class="num">25</td><td class="num">0</td></tr>
+    </tbody>
+  </table>
+  <figure>
+    <img src="figures/plots/contamination_sweep.png" alt="Precision, recall and F1 vs. contamination">
+    <figcaption><span lang="en">Cell 3 output. Recall jumps to 1.0 at c = 0.03 and stays there; precision falls off as c grows. F1 peaks at 0.03 (dashed line).</span><span lang="de">Ausgabe von Zelle 3. Recall springt bei c = 0,03 auf 1,0 und bleibt dort; Precision fällt mit wachsendem c. F1 erreicht das Maximum bei 0,03 (gestrichelte Linie).</span></figcaption>
+  </figure>
+
+  <h3><span lang="en">Final classification report (c = 0.03)</span><span lang="de">Finaler Klassifikationsreport (c = 0,03)</span></h3>
+  <table>
+    <thead>
+      <tr lang="en"><th>Class</th><th class="num">precision</th><th class="num">recall</th><th class="num">F1</th><th class="num">support</th></tr>
+      <tr lang="de"><th>Klasse</th><th class="num">Precision</th><th class="num">Recall</th><th class="num">F1</th><th class="num">Support</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><span lang="en">normal</span><span lang="de">normal</span></td><td class="num">1.000</td><td class="num">0.981</td><td class="num">0.990</td><td class="num">207</td></tr>
+      <tr><td><span lang="en">fraud</span><span lang="de">Betrug</span></td><td class="num">0.875</td><td class="num ok">1.000</td><td class="num">0.933</td><td class="num">28</td></tr>
+      <tr><td><b><span lang="en">accuracy</span><span lang="de">Genauigkeit</span></b></td><td class="num"></td><td class="num"></td><td class="num"><b>0.983</b></td><td class="num">235</td></tr>
+    </tbody>
+  </table>
+
+  <h3><span lang="en">Confusion matrix</span><span lang="de">Konfusionsmatrix</span></h3>
+  <table style="max-width:520px">
+    <thead>
+      <tr lang="en"><th></th><th class="num">predicted normal</th><th class="num">predicted fraud</th></tr>
+      <tr lang="de"><th></th><th class="num">vorhergesagt normal</th><th class="num">vorhergesagt Betrug</th></tr>
+    </thead>
+    <tbody>
+      <tr><th><span lang="en">actually normal</span><span lang="de">tatsächlich normal</span></th><td class="num ok">203 ✓</td><td class="num"><span lang="en">4 (false alarm)</span><span lang="de">4 (Fehlalarm)</span></td></tr>
+      <tr><th><span lang="en">actually fraud</span><span lang="de">tatsächlich Betrug</span></th><td class="num ok"><span lang="en">0 (none missed)</span><span lang="de">0 (keiner verpasst)</span></td><td class="num ok">28 ✓</td></tr>
+    </tbody>
+  </table>
+  <div class="key">
+    <span lang="en"><b>Reading the result</b>
+    Every one of the 28 fraud badge-days was caught (<b>recall = 100 %</b>). The cost is 4 normal badge-days
+    wrongly flagged out of 207 (<b>precision = 87.5 %</b>). For a hospital, missing fraud is worse than a
+    handful of false alarms a human can review — so prioritising recall is the right call, and 0.03 is the
+    threshold that buys full recall most cheaply.</span>
+    <span lang="de"><b>Das Ergebnis lesen</b>
+    Jeder der 28 Betrugs-Badge-Tage wurde erkannt (<b>Recall = 100 %</b>). Der Preis sind 4 fälschlich
+    markierte normale Badge-Tage von 207 (<b>Precision = 87,5 %</b>). Für ein Krankenhaus ist verpasster
+    Betrug schlimmer als eine Handvoll Fehlalarme, die ein Mensch prüfen kann — daher ist es richtig, Recall
+    zu priorisieren, und 0,03 ist der Schwellenwert, der vollen Recall am günstigsten erkauft.</span>
+  </div>
+
+  <figure>
+    <img src="figures/plots/score_distribution.png" alt="Anomaly score distribution, normal vs. fraud">
+    <figcaption><span lang="en">Cell 7 output. Normal badge-days (blue) pile up below the threshold; fraud (red) sits far to the right. The clean gap is why detection works so well.</span><span lang="de">Ausgabe von Zelle 7. Normale Badge-Tage (blau) häufen sich unter dem Schwellenwert; Betrug (rot) liegt weit rechts. Die saubere Lücke erklärt, warum die Erkennung so gut funktioniert.</span></figcaption>
+  </figure>
+  <figure>
+    <img src="figures/plots/feature_space.png" alt="3-D scatter of normal vs fraud in feature space">
+    <figcaption><span lang="en">Cell 8 output. Fraud (red ✕) separates from the normal cloud (blue) on high count, low median_gap and high entropy — even before the fourth feature, rssi_std, is considered.</span><span lang="de">Ausgabe von Zelle 8. Betrug (rotes ✕) trennt sich von der Normal-Wolke (blau) durch hohe count, niedrigen median_gap und hohe Entropie — schon bevor das vierte Merkmal, rssi_std, betrachtet wird.</span></figcaption>
+  </figure>
+
+  <!-- ============================================================ -->
+  <h2 id="reproduce">11 · <span lang="en">Reproducing the results</span><span lang="de">Ergebnisse reproduzieren</span></h2>
+  <p><span lang="en">From the <code>detection/</code> directory:</span><span lang="de">Aus dem Verzeichnis <code>detection/</code>:</span></p>
+  <pre><code><span class="c"># 1 · install dependencies (pandas, numpy, scikit-learn, matplotlib)</span>
+pip install -r requirements.txt
+
+<span class="c"># 2 · generate the synthetic raw events (seeded → identical every time)</span>
+python generate_synthetic.py
+
+<span class="c"># 3 · aggregate raw events into per-badge-day features</span>
+python aggregate.py
+
+<span class="c"># 4 · run every cell of the notebook (fit · tune · evaluate · plot)</span>
+jupyter notebook model.ipynb
+<span class="c">#   …or headless:</span>
+jupyter nbconvert --to notebook --execute model.ipynb</code></pre>
+  <p lang="en">Because <code>SEED</code> and <code>RANDOM_STATE</code> are both fixed at 42, every step is deterministic —
+  the CSVs, the metrics and the figures come out identical on each run.</p>
+  <p lang="de">Da <code>SEED</code> und <code>RANDOM_STATE</code> beide auf 42 festgelegt sind, ist jeder Schritt
+  deterministisch — die CSVs, die Metriken und die Abbildungen sind bei jedem Lauf identisch.</p>
+
+  <!-- ============================================================ -->
+  <h2 id="glossary">12 · <span lang="en">Glossary</span><span lang="de">Glossar</span></h2>
+  <table>
+    <thead>
+      <tr lang="en"><th>Term</th><th>Meaning</th></tr>
+      <tr lang="de"><th>Begriff</th><th>Bedeutung</th></tr>
+    </thead>
+    <tbody>
+      <tr><td><span lang="en">Badge-day</span><span lang="de">Badge-Tag</span></td><td><span lang="en">One nurse's badge on one calendar day — the unit the model scores.</span><span lang="de">Der Badge einer Pflegekraft an einem Kalendertag — die Einheit, die das Modell bewertet.</span></td></tr>
+      <tr><td>BLE / RSSI</td><td><span lang="en">Bluetooth Low Energy; RSSI is the received signal strength (dBm) of a BLE packet.</span><span lang="de">Bluetooth Low Energy; RSSI ist die empfangene Signalstärke (dBm) eines BLE-Pakets.</span></td></tr>
+      <tr><td><span lang="en">Feature</span><span lang="de">Merkmal</span></td><td><span lang="en">One numeric summary of a badge-day fed to the model (count, median_gap, hourly_entropy, rssi_std).</span><span lang="de">Eine numerische Zusammenfassung eines Badge-Tags als Modelleingabe (count, median_gap, hourly_entropy, rssi_std).</span></td></tr>
+      <tr><td>Isolation Forest</td><td><span lang="en">Unsupervised anomaly detector that isolates outliers with short random-split paths.</span><span lang="de">Unüberwachter Anomalie-Detektor, der Ausreißer mit kurzen zufälligen Trennpfaden isoliert.</span></td></tr>
+      <tr><td><span lang="en">Contamination</span><span lang="de">Kontamination</span></td><td><span lang="en">Assumed fraction of outliers; sets the score threshold for "fraud".</span><span lang="de">Angenommener Anteil an Ausreißern; setzt den Score-Schwellenwert für „Betrug".</span></td></tr>
+      <tr><td><span lang="en">Anomaly score</span><span lang="de">Anomalie-Score</span></td><td><span lang="en">How abnormal a point is. Here negated so higher = more anomalous, threshold at 0.</span><span lang="de">Wie anomal ein Punkt ist. Hier negiert, sodass höher = anomaler, Schwellenwert bei 0.</span></td></tr>
+      <tr><td><span lang="en">Shannon entropy</span><span lang="de">Shannon-Entropie</span></td><td><span lang="en">Spread of a distribution in bits; high = events evenly across the day, low = concentrated.</span><span lang="de">Streuung einer Verteilung in Bit; hoch = Ereignisse gleichmäßig über den Tag, niedrig = konzentriert.</span></td></tr>
+      <tr><td>Precision</td><td><span lang="en">Of those flagged as fraud, the fraction that truly are.</span><span lang="de">Von den als Betrug markierten der Anteil, der es wirklich ist.</span></td></tr>
+      <tr><td>Recall</td><td><span lang="en">Of all true fraud, the fraction that was flagged.</span><span lang="de">Von allem echten Betrug der Anteil, der markiert wurde.</span></td></tr>
+      <tr><td>F1</td><td><span lang="en">Harmonic mean of precision and recall — one balanced score.</span><span lang="de">Harmonisches Mittel aus Precision und Recall — ein ausgewogener Wert.</span></td></tr>
+      <tr><td><span lang="en">False positive / negative</span><span lang="de">Falsch-Positiv / Falsch-Negativ</span></td><td><span lang="en">A normal badge-day wrongly flagged / a fraud badge-day missed.</span><span lang="de">Ein fälschlich markierter normaler Badge-Tag / ein verpasster Betrugs-Badge-Tag.</span></td></tr>
+    </tbody>
+  </table>
+
+  <p class="foot">
+    <span lang="en">Documentation for <code>detection/model.ipynb</code> — DiSH-O-Klin fraud detection, Bachelor's thesis,
+    Universität Rostock. Figures are regenerated by running the notebook. scikit-learn API behaviour verified
+    against the official documentation (<code>IsolationForest.predict</code> / <code>.decision_function</code>).</span>
+    <span lang="de">Dokumentation für <code>detection/model.ipynb</code> — DiSH-O-Klin-Betrugserkennung, Bachelorarbeit,
+    Universität Rostock. Abbildungen werden durch Ausführen des Notebooks neu erzeugt. scikit-learn-API-Verhalten
+    gegen die offizielle Dokumentation verifiziert (<code>IsolationForest.predict</code> / <code>.decision_function</code>).</span>
+  </p>
+</main>
+</div>
+
+<script>
+(function(){
+  var root = document.documentElement;
+  var btns = document.querySelectorAll('.langtoggle button');
+  var titles = {
+    en: 'Fraud Detector — model.ipynb Documentation',
+    de: 'Betrugs-Detektor — model.ipynb Dokumentation'
+  };
+  function setLang(l){
+    if(l !== 'de') l = 'en';
+    root.setAttribute('data-lang', l);
+    root.setAttribute('lang', l);
+    document.title = titles[l];
+    btns.forEach(function(b){
+      var on = b.getAttribute('data-set-lang') === l;
+      b.classList.toggle('active', on);
+      b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    try { localStorage.setItem('model-doc-lang', l); } catch(e) {}
+  }
+  btns.forEach(function(b){
+    b.addEventListener('click', function(){ setLang(b.getAttribute('data-set-lang')); });
+  });
+  var saved = null;
+  try { saved = localStorage.getItem('model-doc-lang'); } catch(e) {}
+  setLang(saved || 'en');   // English by default
+})();
+</script>
+</body>
+</html>

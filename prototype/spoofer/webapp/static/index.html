@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Name Tag Attack Console</title>
+  <link rel="stylesheet" href="/static/style.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <span class="logo">◉</span>
+      <div>
+        <h1>Name Tag Attack Console</h1>
+        <p class="sub">DiSH-O-Klin fraud-detection thesis · local BLE control</p>
+      </div>
+    </div>
+    <div class="conn" id="conn">
+      <span class="dot" id="connDot"></span>
+      <span id="connText">connecting…</span>
+    </div>
+  </header>
+
+  <main>
+
+    <!-- TARGET -------------------------------------------------------------->
+    <section class="card" id="targetCard">
+      <div class="card-head">
+        <h2>Target</h2>
+        <span class="hint">Pick the badge all actions run against.</span>
+      </div>
+      <div class="row">
+        <button id="scanBtn" class="btn">Scan</button>
+        <select id="targetSel" class="select" disabled>
+          <option value="">— scan to discover badges —</option>
+        </select>
+        <span id="targetMeta" class="meta"></span>
+      </div>
+    </section>
+
+    <!-- SINGLE WRITE + COORDINATED (side by side) --------------------------->
+    <div class="pair">
+      <section class="card" id="singleCard">
+        <div class="card-head">
+          <h2>Single write</h2>
+          <span class="tag">CMD_WR_BOOKING_RECORD · 0xA1</span>
+        </div>
+        <p class="desc">Fire <strong>one</strong> booking write at a button press — the
+          simplest attack (equivalent to a Coordinated run with count&nbsp;1). Bumps the
+          on-device counter; repeat it quickly and the ~31 s lock kicks in.</p>
+        <div class="row">
+          <button class="btn run" data-act="single">Send one write</button>
+          <button class="btn stop" data-stop disabled>Stop</button>
+          <span class="pmeta" id="singleMeta"></span>
+        </div>
+      </section>
+
+      <section class="card" id="coordCard">
+        <div class="card-head">
+          <h2>Coordinated writes</h2>
+          <span class="tag">CMD_WR_BOOKING_RECORD · 0xA1</span>
+        </div>
+        <p class="desc">Legitimate booking path. Bumps the on-device counter.
+          The firmware enforces a <strong>~31 s lock</strong> — gaps under ~32 s
+          are acknowledged but mostly <em>not</em> recorded. Use Verify to count
+          how many actually landed.</p>
+        <div class="fields">
+          <label>Writes <input type="number" id="coordCount" value="5" min="1" max="10000"></label>
+          <label>Gap (s) <input type="number" id="coordGap" value="35" min="0" step="0.5"></label>
+        </div>
+        <div class="row">
+          <button class="btn run" data-act="coordinated">Run</button>
+          <button class="btn stop" data-stop disabled>Stop</button>
+        </div>
+        <div class="progress" id="coordProg" hidden>
+          <div class="bar"><div class="fill" id="coordFill"></div></div>
+          <span class="pmeta" id="coordMeta"></span>
+        </div>
+      </section>
+    </div>
+
+    <!-- VERIFY -------------------------------------------------------------->
+    <section class="card" id="verifyCard">
+      <div class="card-head">
+        <h2>Verify</h2>
+        <span class="tag danger">drains &amp; deletes records</span>
+      </div>
+      <p class="desc">Walks the badge's flash queue — <code>CMD_RD_BOOKING (0xA2)</code>
+        loads the oldest record, read it back on <code>0xFEEB</code>, then
+        <code>CMD_DEL_BOOKING (0xA3)</code> pops it and loads the next — tallying landed
+        records by signature until the queue is empty. The only programmatic ground truth
+        (the on-screen counter isn't BLE-readable). <strong>Destructive:</strong> every
+        record it counts is deleted. It does <strong>not</strong> change the badge's
+        on-screen counter — that only increments on a real 0xA1 booking.</p>
+      <p class="desc"><strong>Reset counter</strong> clears the badge's on-screen count via
+        <code>CMD_RESET_COUNTERS (0xB2 be ef)</code> — use it to return the badge to a clean 0
+        between demo runs. It leaves the record queue untouched (use Verify for that), and the
+        counter isn't BLE-readable, so confirm the reset visually on the badge.</p>
+      <div class="fields">
+        <label>Max records <input type="number" id="verifyMax" value="300" min="1" max="2000"></label>
+      </div>
+      <div class="row">
+        <button class="btn run" data-act="verify">Verify (drain &amp; count)</button>
+        <button class="btn run danger" data-act="reset">Reset counter (0xB2)</button>
+        <button class="btn stop" data-stop disabled>Stop</button>
+        <span class="pmeta" id="verifyMeta"></span>
+      </div>
+      <table class="results" id="verifyTable" hidden>
+        <thead><tr><th>Origin</th><th>Count</th><th>Example record</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </section>
+
+    <!-- CONSOLE ------------------------------------------------------------->
+    <section class="card console-card">
+      <div class="card-head">
+        <h2>Console</h2>
+        <button id="clearLog" class="btn ghost small">clear</button>
+      </div>
+      <div id="log" class="log"></div>
+    </section>
+
+  </main>
+
+  <script src="/static/app.js"></script>
+</body>
+</html>
