@@ -11,13 +11,13 @@ unterscheiden. Betrug zeigt sich daher nicht am Einzelereignis, sondern nur im M
 Ereignisse über die Zeit. Hinzu kommt, dass keine dokumentierten Betrugsfälle vorliegen;
 deshalb ist ein unüberwachtes Vorgehen erforderlich.
 
-Die Arbeit leistet zwei Beiträge. Erstens belegt ein Angriffsprototyp auf realer Hardware,
-dass sich Desinfektionsereignisse tatsächlich fälschen lassen und sich der Angriff~--
-insbesondere durch einen Insider~-- auf Protokollebene nicht zuverlässig verhindern lässt. Zweitens wird ein unüberwachter Detektor auf Basis
-eines Isolation Forest vorgeschlagen. Er fasst die Ereignisse je Badge und Tag zu wenigen
-Merkmalen zusammen: der Anzahl der Ereignisse, dem Median ihrer zeitlichen Abstände, der
-stündlichen Entropie sowie der Streuung der Empfangsfeldstärke. Anschließend bewertet er
-jeden Badge-Tag danach, wie stark er vom Normalverhalten abweicht.
+Die Arbeit leistet zwei Beiträge. Der erste Beitrag ist ein Angriffsprototyp auf realer Hardware, 
+der zeigt, dass sich Desinfektionsereignisse tatsächlich fälschen lassen und dass sich dieser Angriff~-- 
+insbesondere durch einen Insider ~-- auf Protokollebene nicht zuverlässig verhindern lässt. Der zweite Beitrag ist ein unüberwachter Detektor auf Basis 
+eines Isolation Forest, der die Ereignisse je Badge und Tag zu wenigen 
+Merkmalen verdichtet: der Anzahl der Ereignisse, dem Median ihrer zeitlichen Abstände, der 
+stündlichen Entropie sowie der Streuung der Empfangsfeldstärke. Auf dieser Grundlage bewertet 
+der Detektor jeden Badge-Tag danach, wie stark er vom Normalverhalten abweicht.
 
 Auf synthetischen Testdaten erkennt der Detektor mit allen vier Merkmalen alle Betrugsfälle
 (Recall~1,000) bei einer Precision von 0,875 und einem F1-Maß von 0,933. Eine Ablation

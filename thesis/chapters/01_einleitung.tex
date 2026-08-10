@@ -60,8 +60,8 @@ Ereignisse je Badge und Tag zu verhaltensbasierten Merkmalen zusammengefasst: de
 Gesamtzahl der Vorgänge, dem Median der Zeitabstände zwischen aufeinanderfolgenden
 Vorgängen und der stündlichen Entropie als Maß dafür, wie gleichmäßig die Vorgänge über
 die 24 Stunden eines Tages verteilt sind. Ergänzt wird ein signaltechnisches Merkmal, die
-Streuung der Empfangsfeldstärke (RSSI). Alle Merkmale werden an einen Isolation Forest
-übergeben, der jedes Badge danach bewertet, wie stark es vom Normalverhalten abweicht. Die
+Streuung der Empfangsfeldstärke (RSSI). Ein Isolation Forest bewertet anhand 
+dieser Merkmale, wie stark jedes Badge vom Normalverhalten abweicht. Die
 erzielte Erkennungsleistung wird in Kapitel~\ref{sec:evaluation} quantifiziert.
 
 \subsection{Aufbau der Arbeit}

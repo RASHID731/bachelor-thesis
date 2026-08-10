@@ -67,7 +67,7 @@ einer Spender-Firmware-Version oberhalb von 542 werden zusätzlich Batteriespann
 Zähler anonymer Buchungen übertragen. Entscheidend ist, dass das Badge den Zeitstempel des
 Ereignisses selbst aus seiner internen Echtzeituhr setzt; der schreibende Central liefert
 keine Zeit. Ein Angreifer muss also nur einen gültigen Rahmen senden -- im Prototyp mit
-einer frei wählbaren Spender-Kennung --, woraufhin das Badge den Zeitstempel ergänzt und
+einer frei wählbaren Spender-Kennung -- woraufhin das Badge den Zeitstempel ergänzt und
 den Buchungssatz ablegt. Verläuft dies erfolgreich, erhöht das Badge seinen sichtbaren
 Zähler und quittiert den Vorgang mit einer Animation; der abgelegte Datensatz lässt sich
 anschließend über die Lese-Charakteristik (\texttt{0xFEEB}) zurücklesen. Ein so
@@ -150,7 +150,7 @@ Abbildung~\ref{fig:konsole} zeigt die Bedienoberfläche der Web-Konsole.
 
 Das Ergebnis des Proof of Concept ist eindeutig: Ein eingeschleustes Desinfektionsereignis
 ist auf Protokollebene Byte für Byte nicht von einem echten zu unterscheiden, und der
-Angriff ist mit handelsüblichen Mitteln praktisch durchführbar.
+Angriff ist mit gängigen Mitteln praktisch durchführbar.
 
 An dieser Stelle drängt sich die Frage auf, warum das Problem nicht einfach durch
 Verschlüsselung gelöst wird. Die Antwort erfolgt in drei Schritten. Erstens wäre eine
